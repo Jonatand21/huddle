@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const url = process.env.DATABASE_URL;
+const onRender = process.env.RENDER === 'true';
 const FILE = path.join(__dirname, 'data', 'accounts.json');
 const key = (n) => String(n).toLowerCase();
 let pool = null;
@@ -18,9 +19,13 @@ exports.init = async () => {
     await pool.query(`CREATE TABLE IF NOT EXISTS accounts (
       key TEXT PRIMARY KEY, name TEXT NOT NULL, hash TEXT NOT NULL, settings JSONB NOT NULL DEFAULT '{}')`);
     console.log('Accounts: using Postgres.');
+  } else if (onRender) {
+    // Render service filesystems are ephemeral unless a persistent disk is mounted.
+    // Do not silently accept registrations that will disappear after a restart.
+    console.error('ACCOUNTS DISABLED: DATABASE_URL is missing. Add a PostgreSQL database and set DATABASE_URL in Render Environment settings.');
   } else {
     try { mem = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch {}
-    console.log('Accounts: no DATABASE_URL set, saving to data/accounts.json (lost when Render free restarts or redeploys).');
+    console.log('Accounts: using local data/accounts.json (development only).');
   }
 };
 
@@ -31,6 +36,7 @@ const save = () => {
 };
 
 exports.create = async (name, hash, settings) => {
+  if (onRender && !pool) { const e = new Error('Account registration is unavailable because DATABASE_URL is not configured on Render. Add a PostgreSQL database and set DATABASE_URL in the service Environment settings.'); e.code = 'PERSISTENCE_REQUIRED'; throw e; }
   if (pool) {
     const r = await pool.query(
       'INSERT INTO accounts (key, name, hash, settings) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING',
@@ -44,6 +50,7 @@ exports.create = async (name, hash, settings) => {
 };
 
 exports.get = async (name) => {
+  if (onRender && !pool) return null;
   if (pool) {
     const r = await pool.query('SELECT name, hash, settings FROM accounts WHERE key = $1', [key(name)]);
     return r.rows[0] || null;
@@ -52,6 +59,7 @@ exports.get = async (name) => {
 };
 
 exports.setSettings = async (name, settings) => {
+  if (onRender && !pool) { const e = new Error('Account settings cannot be saved because DATABASE_URL is not configured on Render.'); e.code = 'PERSISTENCE_REQUIRED'; throw e; }
   if (pool) { await pool.query('UPDATE accounts SET settings = $2 WHERE key = $1', [key(name), settings]); return; }
   if (mem[key(name)]) { mem[key(name)].settings = settings; save(); }
 };

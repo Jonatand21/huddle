@@ -32,9 +32,23 @@ The default model is `gemini-3.1-flash-lite`. You can override it by setting `GE
 
 Google's free tier has usage limits and may use submitted content to improve Google products. Check [Gemini API pricing and free-tier details](https://ai.google.dev/gemini-api/docs/pricing) before using it with private conversations.
 
+## Deploy on Render with persistent accounts
+
+**Important:** Render web-service filesystems are ephemeral by default. Accounts stored in `data/accounts.json` can disappear after a restart or redeploy. For persistent accounts, connect PostgreSQL:
+
+1. Create a PostgreSQL database in Render (or use a PostgreSQL provider such as Neon).
+2. Copy its connection string. If the database is a Render database in the same region, use its **Internal Database URL** where available.
+3. Open the Huddle web service in Render and go to **Environment** (not the Shell tab).
+4. Add `DATABASE_URL` with the PostgreSQL connection string as its value.
+5. Add `SESSION_SECRET` with a long random secret. Generate one locally with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
+6. Add `ADMIN_PASSWORD` with a strong private admin password.
+7. Save changes and redeploy. The server creates the `accounts` table automatically.
+
+When running on Render without `DATABASE_URL`, account registration is disabled rather than saving accounts to temporary storage. Guest access still works. Existing accounts that were only stored in Render's temporary `data/accounts.json` cannot be recovered after that file has been lost; users will need to register again once PostgreSQL is connected.
+
 ## Other server settings
 
-- `PORT` (defaults to `3000`)
-- `ADMIN_PASSWORD` (recommended; otherwise a temporary password is printed at startup)
-- `SESSION_SECRET` (recommended for persistent sessions across restarts)
-- `DATABASE_URL` (optional PostgreSQL connection string)
+- `PORT` (defaults to `3000`; Render supplies this automatically)
+- `ADMIN_PASSWORD` (set this in Render Environment; otherwise a temporary password is printed at startup)
+- `SESSION_SECRET` (set a stable random value in Render Environment so logins survive server restarts)
+- `DATABASE_URL` (PostgreSQL connection string; required for persistent account registration on Render)

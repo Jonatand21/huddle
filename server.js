@@ -26,7 +26,7 @@ const sha = (s) => crypto.createHash('sha256').update(String(s)).digest();
 /* ---------- accounts ---------- */
 const scrypt = util.promisify(crypto.scrypt);
 const SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
-if (!process.env.SESSION_SECRET) console.log('No SESSION_SECRET set: everyone is signed out whenever the server restarts.');
+if (!process.env.SESSION_SECRET) console.log('No SESSION_SECRET set: sessions will be invalidated after a server restart. Add a permanent SESSION_SECRET in Render Environment settings.');
 const RESERVED = new Set([BOT.toLowerCase(), 'system', 'admin']);
 const DEFAULTS = { displayName: '', echo: true, noise: true };
 const hueOf = (n) => [...n].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 360;
@@ -69,6 +69,7 @@ const tooMany = (ip) => {
 };
 const route = (fn) => (req, res) => fn(req, res).catch((e) => {
   console.error(e);
+  if (e.code === 'PERSISTENCE_REQUIRED') return res.status(503).json({ error: e.message });
   res.status(500).json({ error: 'Server error. Try again.' });
 });
 const fail = (res, code, error) => res.status(code).json({ error });
