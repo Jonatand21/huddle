@@ -36,6 +36,7 @@ const settingsOf = (acc) => ({
   hue: acc.settings?.hue ?? hueOf(acc.name),
   echo: acc.settings?.echo ?? DEFAULTS.echo,
   noise: acc.settings?.noise ?? DEFAULTS.noise,
+  local: acc.settings?.local ? sanLocal(acc.settings.local) : null, // mute, volumes, sound options; null until first saved
 });
 const mac = (p) => crypto.createHmac('sha256', SECRET).update(p).digest('base64url');
 const sign = (u) => {
@@ -78,6 +79,22 @@ const auth = async (req) => {
   return un ? db.get(un) : null;
 };
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+// Per-account audio preferences (mic mute, music volume, people you muted and their volume, sound effects, recognition language).
+function sanLocal(l) {
+  l = l && typeof l === 'object' ? l : {};
+  const pct = (v, d) => (v != null && v !== '' && Number.isFinite(+v) ? clamp(Math.round(+v), 0, 100) : d);
+  const key = (k) => String(k).toLowerCase().slice(0, 24);
+  const vol = Object.create(null);
+  if (l.vol && typeof l.vol === 'object') for (const [k, v] of Object.entries(l.vol).slice(0, 100)) if (k !== '__proto__' && Number.isFinite(+v)) vol[key(k)] = pct(v, 100);
+  return {
+    micMuted: !!l.micMuted,
+    musicVol: pct(l.musicVol, 60),
+    muted: Array.isArray(l.muted) ? [...new Set(l.muted.slice(0, 100).map(key))] : [],
+    vol: { ...vol },
+    sound: { on: !(l.sound && l.sound.on === false), vol: pct(l.sound && l.sound.vol, 60) },
+    vlang: ['sv-SE', 'en-US', 'en-GB'].includes(l.vlang) ? l.vlang : '',
+  };
+}
 
 app.post('/api/register', route(async (req, res) => {
   if (tooMany(req.ip)) return fail(res, 429, 'Too many attempts. Wait a few minutes.');
@@ -113,9 +130,17 @@ app.put('/api/settings', route(async (req, res) => {
     hue: clamp(Math.round(+b.hue) || 0, 0, 359),
     echo: !!b.echo,
     noise: !!b.noise,
+    ...(acc.settings?.local ? { local: acc.settings.local } : {}), // keep the audio preferences
   };
   await db.setSettings(acc.name, settings);
   res.json({ settings: settingsOf({ ...acc, settings }) });
+}));
+
+app.put('/api/local', route(async (req, res) => {
+  const acc = await auth(req);
+  if (!acc) return fail(res, 401, 'Signed out.');
+  await db.setSettings(acc.name, { ...(acc.settings || {}), local: sanLocal(req.body) });
+  res.json({ ok: true });
 }));
 
 // In-memory state (resets on restart)

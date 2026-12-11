@@ -66,6 +66,10 @@ In a voice channel, click the robot button to let Jenny listen to **your** micro
 - Replies use the same `GEMINI_API_KEY` and rate limits as `@AI`. The recognition language is chosen in Settings.
 - Use headphones if you can: speakers can make other people's microphones pick up Jenny's voice.
 
+## Saved settings
+
+Signed-in accounts keep these on the server (in the `accounts` table), so they follow you to other devices: display name, avatar colour, echo and noise options, microphone mute (you join voice muted if you left it muted), music volume, people you muted and their volume, sound effects, and Jenny's recognition language. The first time an account signs in, whatever the device already had is uploaded. Guests keep them on that device only. Theme is always per device. "Let Jenny listen" is never saved.
+
 ## Saved messages
 
 When `DATABASE_URL` is set, chat history is saved to PostgreSQL (tables `messages`, `polls` and `images` are created automatically) and restored on startup: the latest 100 messages per channel, with their reactions, polls and pictures. Deleted messages and messages older than the latest 100 are removed from the database too, along with their pictures, so storage stays bounded (on a 1 GB free database, keep pictures reasonably small). Without a database, local development saves to `data/chat.json` (pictures are not saved), and on Render chat resets on every restart.

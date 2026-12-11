@@ -243,9 +243,9 @@ select{background:var(--bg0);border:1px solid var(--line);border-radius:var(--ra
   <p class="hint">Microphone options apply the next time you join a voice channel.</p>
   <label class="chk"><input id="ssn" type="checkbox">Sound effects</label>
   <label>Sound volume<input id="ssv" type="range" min="0" max="100"></label>
-  <p class="hint">Sound settings are saved on this device only.</p>
+  <p class="hint">Sound, volume and mute settings are saved to your account (guests: on this device).</p>
   <label>Language Jenny should understand<select id="svl"><option value="">Browser default</option><option value="sv-SE">Svenska</option><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option></select></label>
-  <p class="hint">Used when you let Jenny listen in a voice channel. Saved on this device only.</p>
+  <p class="hint">Used when you let Jenny listen in a voice channel.</p>
   <div id="serr" role="alert"></div>
   <div class="row"><button type="button" class="pill" id="so"></button><button type="button" class="pill" id="sk">Cancel</button><button class="go">Save</button></div>
 </form></div>
@@ -262,6 +262,24 @@ let me = '', myName = '', channel = 'general', room = null, local = null, muted 
 let textCh = [], voiceSt = {};
 const pcs = {}, timers = {};
 const localMuted = new Set(); // other users you have muted (only affects you)
+// Remembered on this device: your mic mute, music volume, people you muted and their volume (by name, since ids change per visit).
+const store = (() => { try { return JSON.parse(localStorage.getItem('huddle-local')) || {}; } catch { return {}; } })();
+store.muted = Array.isArray(store.muted) ? store.muted : [];
+store.vol = store.vol && typeof store.vol === 'object' ? store.vol : {};
+const saveStore = () => { try { localStorage.setItem('huddle-local', JSON.stringify(store)); } catch {} pushLocal(); };
+// Signed-in accounts keep these on the server too, so they follow you to other devices; guests keep them on this device only.
+let pushT = null;
+const localBlob = () => ({ micMuted: !!store.micMuted, musicVol: store.musicVol ?? 60, muted: store.muted, vol: store.vol, sound: { on: sound.on, vol: sound.vol }, vlang: vlang() });
+function pushLocal() { if (!token) return; clearTimeout(pushT); pushT = setTimeout(() => api('/api/local', 'PUT', localBlob()).catch(() => {}), 800); }
+function applyServer(s) { // called after sign-in with the account's saved settings
+  if (!s) return;
+  if (!s.local) return pushLocal(); // first time with this account: upload what this device already has
+  const l = s.local;
+  Object.assign(store, { micMuted: l.micMuted, musicVol: l.musicVol, muted: l.muted, vol: l.vol });
+  setSound(l.sound); setVol(l.musicVol);
+  try { localStorage.setItem('huddle-vlang', l.vlang || ''); localStorage.setItem('huddle-local', JSON.stringify(store)); } catch {}
+}
+const nkey = n => String(n).toLowerCase();
 const ico = (p, s = 18) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const MIC = ico('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>');
 const MIC_OFF = ico('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M3 3l18 18"/>');
@@ -312,8 +330,26 @@ function renderMeStatus() {
   const m = $('#memute'); m.innerHTML = MIC_OFF_S;
   m.hidden = !(room && muted); m.title = 'Your microphone is muted'; m.setAttribute('aria-label', 'Your microphone is muted');
 }
+function rememberUser(id) { // save this person's mute and volume under their name
+  const n = onlineList.find(u => u.id === id)?.name; if (!n) return;
+  const k = nkey(n), v = userVol.get(id);
+  store.muted = store.muted.filter(x => x !== k); if (localMuted.has(id)) store.muted.push(k);
+  if (v == null || v === 100) delete store.vol[k]; else store.vol[k] = v;
+  saveStore();
+}
+function hydrateUsers(list) { // put saved mutes and volumes back on people who are online now
+  list.forEach(u => {
+    if (u.id === me) return;
+    const k = nkey(u.name);
+    if (store.muted.includes(k)) localMuted.add(u.id);
+    if (store.vol[k] != null && !userVol.has(u.id)) userVol.set(u.id, store.vol[k]);
+    const a = document.getElementById('a-' + u.id);
+    if (a) { a.muted = localMuted.has(u.id); a.volume = (userVol.get(u.id) ?? 100) / 100; }
+  });
+}
 function toggleUser(id) {
   localMuted.has(id) ? localMuted.delete(id) : localMuted.add(id);
+  rememberUser(id);
   const a = document.getElementById('a-' + id);
   if (a) a.muted = localMuted.has(id);
   renderChans();
@@ -487,7 +523,7 @@ function avatar(name, bot, hue) {
 let token = null, account = false, mode = 'in', joinPayload = null;
 function joinWith(payload) { joinPayload = payload; if (socket.connected) socket.emit('join', payload); }
 socket.on('connect', () => { if (joinPayload) { me = ''; socket.emit('join', joinPayload); } });
-const prefs = { displayName: '', hue: null, echo: true, noise: true };
+const prefs = { displayName: '', hue: null, echo: store.echo ?? true, noise: store.noise ?? true };
 try { token = localStorage.getItem('huddle-token'); } catch {}
 const keep = t => { token = t; try { t ? localStorage.setItem('huddle-token', t) : localStorage.removeItem('huddle-token'); } catch {} };
 async function api(path, method, body) {
@@ -516,11 +552,11 @@ $('#lf').onsubmit = async e => {
   if (mode === 'guest') return joinWith({ name });
   try {
     const j = await api(mode === 'up' ? '/api/register' : '/api/login', 'POST', { username: name, password: $('#pw').value });
-    keep(j.token); Object.assign(prefs, j.settings); joinWith({ token });
+    keep(j.token); Object.assign(prefs, j.settings); applyServer(j.settings); joinWith({ token });
   } catch (x) { $('#err').textContent = x.message; }
 };
 socket.on('joinerr', m => { if (token && /session/.test(m)) keep(null); $('#err').textContent = m; });
-if (token) api('/api/me').then(j => { Object.assign(prefs, j.settings); joinWith({ token }); }).catch(() => keep(null));
+if (token) api('/api/me').then(j => { Object.assign(prefs, j.settings); applyServer(j.settings); joinWith({ token }); }).catch(() => keep(null));
 
 function setMe(name, hue) {
   myName = name; $('#mename').textContent = name;
@@ -581,7 +617,7 @@ function renderChans() {
   });
 }
 socket.on('voice', s => { trackVoice(s); voiceSt = s; renderChans(); renderOnline(); });
-socket.on('online', l => { trackOnline(l); onlineList = l; renderOnline(); });
+socket.on('online', l => { trackOnline(l); onlineList = l; hydrateUsers(l); renderChans(); renderOnline(); });
 
 /* ---------- read aloud (the browser's built-in speech; no server, no API key) ---------- */
 const canSpeak = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function';
@@ -847,9 +883,10 @@ async function joinVoice(r) {
     return;
   }
   ac = ac || new AudioContext(); ac.resume();
-  room = r; muted = false; vSeen = null;
+  room = r; muted = !!store.micMuted; vSeen = null; // start muted if you left the mic muted last time
   socket.emit('voice:join', r, peers => peers.forEach(id => connect(id, true)));
   watch(local, me);
+  if (muted) { local.getAudioTracks().forEach(t => t.enabled = false); socket.emit('voice:mute', true); }
   $('#vr').textContent = r; $('#vp').classList.add('on'); setMuteIcon(); playSound('vjoin');
   renderChans();
 }
@@ -866,10 +903,11 @@ $('#mute').onclick = () => {
   muted = !muted;
   local.getAudioTracks().forEach(t => t.enabled = !muted);
   socket.emit('voice:mute', muted); // lets everyone see the muted-mic icon next to you
+  store.micMuted = muted; saveStore();
   setMuteIcon(); playSound(muted ? 'mute' : 'unmute'); syncListen(); // recognition uses the mic directly, so muting must stop it
 };
 /* ---------- music bot (everyone in the channel plays the same track, in sync) ---------- */
-const mp = new Audio(); let vol = 0.6, cur = null, yt = null; mp.volume = vol;
+const mp = new Audio(); let vol = (Number.isFinite(+store.musicVol) && store.musicVol != null ? Math.min(100, Math.max(0, +store.musicVol)) : 60) / 100, cur = null, yt = null; mp.volume = vol;
 mp.onended = () => cur && socket.emit('music:ended', { id: cur.id });
 mp.onerror = () => cur && socket.emit('music:ended', { id: cur.id, err: true });
 $('#vol')?.addEventListener('input', e => setVol(e.target.value)); // optional element; music volume lives in the bot's right-click menu
@@ -993,17 +1031,21 @@ $('#gear').onclick = () => {
 $('#sk').onclick = () => $('#set').classList.remove('on');
 const previewSound = () => playSound('msg', { on: $('#ssn').checked, vol: +$('#ssv').value }); // let people hear the change
 $('#ssn').addEventListener('change', previewSound); $('#ssv').addEventListener('change', previewSound);
-$('#so').onclick = () => { keep(null); location.reload(); };
+$('#so').onclick = () => {
+  if (account) try { ['huddle-local', 'huddle-sound', 'huddle-vlang'].forEach(k => localStorage.removeItem(k)); } catch {} // the next person on this device starts fresh
+  keep(null); location.reload();
+};
 $('#sf').onsubmit = async e => {
   e.preventDefault();
   setSound({ on: $('#ssn').checked, vol: +$('#ssv').value });
   try { localStorage.setItem('huddle-vlang', $('#svl').value); } catch {}
-  restartRec();
+  restartRec(); saveStore(); // saves sound and language too, and uploads everything for accounts
   const s = { displayName: $('#sn').value.trim(), hue: +$('#sc').value, echo: $('#se').checked, noise: $('#sx').checked };
   if (account) {
     try { Object.assign(prefs, (await api('/api/settings', 'PUT', s)).settings); socket.emit('refresh'); }
     catch (x) { $('#serr').textContent = x.message; return; }
   } else Object.assign(prefs, { echo: s.echo, noise: s.noise });
+  store.echo = s.echo; store.noise = s.noise; saveStore(); // guests keep these too
   $('#set').classList.remove('on');
 };
 
@@ -1050,7 +1092,7 @@ function openMenu(id, name, x, y) {
   const cmd = c => socket.emit('message', { channel, body: c });
   const a = document.getElementById('a-' + id);
   if (id === 'bot') {
-    slider('Music volume', Math.round(vol * 100), setVol);
+    slider('Music volume', Math.round(vol * 100), v => { setVol(v); store.musicVol = v; saveStore(); });
     item('Pause music', () => cmd('!pause')); item('Resume music', () => cmd('!resume'));
     item('Skip track', () => cmd('!skip')); item('Stop and clear queue', () => cmd('!stop')); item('Show queue', () => cmd('!queue'));
   } else if (id === 'ai-bot') {
@@ -1060,7 +1102,7 @@ function openMenu(id, name, x, y) {
     item('Open settings', () => $('#gear').click());
   } else {
     if (a) {
-      slider('Volume', userVol.get(id) ?? 100, v => { userVol.set(id, v); a.volume = v / 100; });
+      slider('Volume', userVol.get(id) ?? 100, v => { userVol.set(id, v); a.volume = v / 100; rememberUser(id); });
       item(localMuted.has(id) ? 'Unmute for me' : 'Mute for me', () => toggleUser(id));
     } else note('Join their voice channel to change their volume.');
     item('Mention', () => insertMention(name));
