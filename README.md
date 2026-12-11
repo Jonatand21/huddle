@@ -58,6 +58,10 @@ Every user has one of four roles: **Owner**, **Admin**, **User** (default) or **
 
 When someone mutes their microphone, a muted-mic icon appears next to them in the voice channel list and the Online list, and next to your own name when you are the one muted.
 
+## Read aloud
+
+Hover a message in the chat and press the speaker button to have it read out loud. Press it again to stop. It uses your browser's built-in speech, so it needs no API key and nothing is sent to the server. The language (Swedish or English) is guessed from the message, and the voices available depend on your device and browser. Links are read as "link".
+
 ## Other server settings
 
 - `PORT` (defaults to `3000`; Render supplies this automatically)
