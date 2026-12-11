@@ -83,6 +83,21 @@ html[data-theme="light"] .modal form,html[data-theme="light"] #ctx{box-shadow:0 
 #ctx .ctxv input{padding:0;border:0;background:none;accent-color:var(--acc)}
 .crown{color:var(--warn);font-size:12px;margin-left:4px}
 .m.bot .who{color:var(--warn)}
+.mention{color:var(--acc);background:rgba(95,211,179,.14);border-radius:4px;padding:0 3px;font-weight:600}
+html[data-theme="light"] .mention{background:rgba(0,160,189,.12)}
+.mention.me{color:var(--warn);background:rgba(242,193,78,.2)}
+html[data-theme="light"] .mention.me{background:rgba(148,96,0,.12)}
+.m.mentioned{margin-left:-10px;padding:4px 10px;background:rgba(242,193,78,.1);box-shadow:inset 3px 0 0 var(--warn);border-radius:6px}
+.m.mentioned.cont{padding-left:48px}
+.ch.unread{color:var(--tx);font-weight:600}
+.badge{margin-left:auto;min-width:18px;padding:0 6px;border-radius:9px;background:var(--bad);color:#2b0907;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+html[data-theme="light"] .badge{color:#fff}
+#send{position:relative}
+#mpop{position:absolute;left:20px;right:20px;bottom:100%;margin-bottom:6px;z-index:6;display:none;background:var(--bg1);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 8px 28px rgba(0,0,0,.35);max-height:220px;overflow:auto}
+#mpop.on{display:block}
+#mpop button{display:flex;width:100%;gap:8px;align-items:center;text-align:left;padding:6px 10px;border-radius:6px}
+#mpop button.sel,#mpop button:hover{background:var(--bg2)}
+#mpop small{margin-left:auto;color:var(--dim)}
 #vol{width:110px;padding:0;border:0;background:none;accent-color:var(--acc)}
 #block{position:fixed;inset:0;background:var(--bg0);display:none;place-items:center;text-align:center;z-index:10;padding:20px}
 #block.on{display:grid}
@@ -132,7 +147,7 @@ html[data-theme="light"] .modal form,html[data-theme="light"] #ctx{box-shadow:0 
 <main id="main">
   <header id="title"></header>
   <div id="msgs"></div>
-  <div id="send"><input id="in" maxlength="2000" placeholder="Send a message" autocomplete="off"></div>
+  <div id="send"><input id="in" maxlength="2000" placeholder="Send a message" autocomplete="off" aria-autocomplete="list" aria-controls="mpop"><div id="mpop" role="listbox" aria-label="Mention suggestions"></div></div>
 </main>
 <aside id="users"><div class="grp" style="padding-top:0">Online</div><div id="ul"></div></aside>
 
@@ -144,6 +159,9 @@ html[data-theme="light"] .modal form,html[data-theme="light"] #ctx{box-shadow:0 
   <label class="chk"><input id="se" type="checkbox">Echo cancellation</label>
   <label class="chk"><input id="sx" type="checkbox">Noise suppression</label>
   <p class="hint">Microphone options apply the next time you join a voice channel.</p>
+  <label class="chk"><input id="ssn" type="checkbox">Sound effects</label>
+  <label>Sound volume<input id="ssv" type="range" min="0" max="100"></label>
+  <p class="hint">Sound settings are saved on this device only.</p>
   <div id="serr" role="alert"></div>
   <div class="row"><button type="button" class="pill" id="so"></button><button type="button" class="pill" id="sk">Cancel</button><button class="go">Save</button></div>
 </form></div>
@@ -179,6 +197,119 @@ function toggleUser(id) {
   renderChans();
 }
 const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+/* ---------- sound effects (synthesized, no audio files) ---------- */
+let prevOnline = null, vSeen = null, unread = {}, mentions = {}, away = 0;
+const knownNames = new Set();
+const sound = { on: true, vol: 60 }; // saved per device
+try {
+  const saved = JSON.parse(localStorage.getItem('huddle-sound'));
+  if (saved) { sound.on = saved.on !== false; const v = +saved.vol; if (Number.isFinite(v)) sound.vol = Math.min(100, Math.max(0, v)); }
+} catch {}
+function setSound(v) {
+  sound.on = !!v.on; sound.vol = Math.min(100, Math.max(0, Math.round(+v.vol) || 0));
+  try { localStorage.setItem('huddle-sound', JSON.stringify(sound)); } catch {}
+}
+let sx = null;
+function sfxCtx() {
+  if (!sx) { try { sx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }
+  if (sx.state === 'suspended') sx.resume().catch(() => {});
+  return sx;
+}
+// Browsers only allow audio after a user gesture, so unlock on the first click or key press.
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { sfxCtx(); }, { passive: true }));
+const SOUNDS = {
+  msg:     { type: 'sine',     g: .22, n: [[740, 0, .10]] },
+  send:    { type: 'sine',     g: .18, n: [[520, 0, .08, 700]] },
+  mention: { type: 'triangle', g: .30, n: [[988, 0, .12], [1319, .12, .22]] },
+  join:    { type: 'sine',     g: .22, n: [[523, 0, .10], [784, .10, .18]] },
+  leave:   { type: 'sine',     g: .22, n: [[784, 0, .10], [523, .10, .18]] },
+  vjoin:   { type: 'triangle', g: .26, n: [[587, 0, .09], [740, .09, .09], [988, .18, .16]] },
+  vleave:  { type: 'triangle', g: .26, n: [[988, 0, .09], [740, .09, .09], [587, .18, .16]] },
+  mute:    { type: 'square',   g: .07, n: [[300, 0, .07]] },
+  unmute:  { type: 'square',   g: .07, n: [[450, 0, .07]] }
+};
+function tone(c, t0, freq, dur, vol, type, to) {
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t0); o.stop(t0 + dur + 0.03);
+}
+const lastPlayed = {};
+function playSound(name, o = {}) {
+  const def = SOUNDS[name];
+  if (!def || !(o.on ?? sound.on)) return;
+  const vol = (o.vol ?? sound.vol) / 100;
+  if (vol <= 0) return;
+  const now = Date.now();
+  if (now - (lastPlayed[name] || 0) < 80) return; // avoid stacking the same sound
+  const c = sfxCtx();
+  if (!c || c.state !== 'running') return;
+  lastPlayed[name] = now;
+  const t0 = c.currentTime + 0.01 + (o.delay || 0);
+  def.n.forEach(([f, at, d, to]) => tone(c, t0 + at, f, d, def.g * vol, def.type, to));
+}
+function trackOnline(list) {
+  const ids = new Set(list.map(u => u.id));
+  if (prevOnline) {
+    let joined = false, left = false;
+    ids.forEach(id => { if (id !== me && !prevOnline.has(id)) joined = true; });
+    prevOnline.forEach(id => { if (id !== me && !ids.has(id)) left = true; });
+    if (joined) playSound('join');
+    if (left) playSound('leave', { delay: joined ? .4 : 0 });
+  }
+  prevOnline = ids;
+}
+function trackVoice(snapshot) {
+  if (!room) { vSeen = null; return; }
+  const ids = new Set((snapshot[room] || []).filter(m => !m.bot).map(m => m.id));
+  if (vSeen && vSeen.room === room) {
+    let joined = false, left = false;
+    ids.forEach(id => { if (id !== me && !vSeen.ids.has(id)) joined = true; });
+    vSeen.ids.forEach(id => { if (id !== me && !ids.has(id)) left = true; });
+    if (joined) playSound('vjoin');
+    if (left) playSound('vleave', { delay: joined ? .4 : 0 });
+  }
+  vSeen = { room, ids };
+}
+
+/* ---------- @mentions ---------- */
+function nameRegex() {
+  const set = new Set(['ai']);
+  onlineList.forEach(u => set.add(u.name));
+  knownNames.forEach(n => set.add(n));
+  if (myName) set.add(myName);
+  const alts = [...set].filter(Boolean).sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return new RegExp('(^|[^\\p{L}\\p{N}_])@(' + alts.join('|') + ')(?![\\p{L}\\p{N}_])', 'giu');
+}
+function mentionsMe(body) {
+  if (!myName || !body) return false;
+  const re = nameRegex(), text = String(body), mine = myName.toLowerCase();
+  let x;
+  while ((x = re.exec(text))) if (x[2].toLowerCase() === mine) return true;
+  return false;
+}
+function renderBody(p, body) {
+  const text = String(body), re = nameRegex(), mine = myName.toLowerCase();
+  let i = 0, x;
+  while ((x = re.exec(text))) {
+    const start = x.index + x[1].length, end = start + 1 + x[2].length;
+    if (start > i) p.append(text.slice(i, start));
+    const s = document.createElement('span');
+    s.className = 'mention' + (x[2].toLowerCase() === mine ? ' me' : '');
+    s.textContent = text.slice(start, end);
+    p.append(s); i = end;
+  }
+  if (i < text.length) p.append(text.slice(i));
+}
+const isAway = () => document.hidden || !document.hasFocus();
+function updateTitle() { document.title = away ? `(${away}) Huddle` : 'Huddle'; }
+const back = () => { if (!isAway() && away) { away = 0; updateTitle(); } };
+document.addEventListener('visibilitychange', back); addEventListener('focus', back);
 
 const hueOf = n => [...n].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 360;
 const color = (n, h) => `hsl(${h ?? hueOf(n)} 60% 70%)`;
@@ -272,7 +403,8 @@ function setMe(name, hue) {
 }
 socket.on('init', d => {
   me = d.id; textCh = d.text; voiceSt = d.voice; account = d.account;
-  $('#login').remove();
+  $('#login')?.remove(); // already gone after a reconnect
+  prevOnline = null; vSeen = null; isAdmin = false; banList = []; unread = {}; mentions = {};
   setMe(d.name, d.hue);
   renderChans(); openChannel('general');
   // Ask for a fresh snapshot after initialization, so the Online panel is populated
@@ -288,7 +420,11 @@ function renderChans() {
   g('Text channels');
   textCh.forEach(c => {
     const b = document.createElement('button');
-    b.className = 'ch' + (c === channel ? ' on' : ''); b.textContent = '# ' + c;
+    b.className = 'ch' + (c === channel ? ' on' : '') + (unread[c] ? ' unread' : ''); b.textContent = '# ' + c;
+    if (mentions[c]) {
+      b.append(Object.assign(document.createElement('span'), { className: 'badge', textContent: mentions[c] > 99 ? '99+' : String(mentions[c]) }));
+      b.setAttribute('aria-label', `${c}, ${mentions[c]} unread mention${mentions[c] > 1 ? 's' : ''}`);
+    }
     b.onclick = () => openChannel(c); box.append(b);
   });
   g('Voice channels');
@@ -313,8 +449,8 @@ function renderChans() {
     });
   });
 }
-socket.on('voice', s => { voiceSt = s; renderChans(); });
-socket.on('online', l => { onlineList = l; renderOnline(); });
+socket.on('voice', s => { trackVoice(s); voiceSt = s; renderChans(); });
+socket.on('online', l => { trackOnline(l); onlineList = l; renderOnline(); });
 
 /* ---------- text chat ---------- */
 let last = null;
@@ -322,6 +458,8 @@ function addMsg(m) {
   const box = $('#msgs'); box.querySelector('.empty')?.remove();
   const cont = last && last.id === m.id && m.ts - last.ts < 300000;
   const d = document.createElement('div'); d.className = 'm' + (cont ? ' cont' : '') + (m.bot ? ' bot' : '');
+  if (m.name && !m.bot && m.id !== 'sys') knownNames.add(m.name);
+  if (m.id !== me && m.id !== 'sys' && mentionsMe(m.body)) d.classList.add('mentioned');
   if (m.id !== 'sys') { d.dataset.who = m.id; d.dataset.wname = m.name; bindUserContextMenu(d, m.id, m.name); }
   const body = document.createElement('div');
   if (!cont) {
@@ -331,12 +469,12 @@ function addMsg(m) {
     const t = Object.assign(document.createElement('time'), { textContent: new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
     h.append(w, t); body.append(h);
   }
-  body.append(Object.assign(document.createElement('p'), { textContent: m.body }));
+  const para = document.createElement('p'); renderBody(para, m.body); body.append(para);
   d.append(avatar(m.name, m.bot, m.hue), body); box.append(d); last = m;
   box.scrollTop = box.scrollHeight;
 }
 function openChannel(c) {
-  channel = c; last = null; renderChans();
+  channel = c; last = null; unread[c] = 0; mentions[c] = 0; renderChans();
   $('#title').textContent = '# ' + c; $('#in').placeholder = 'Message #' + c;
   $('#msgs').innerHTML = '';
   socket.emit('history', c, list => {
@@ -344,10 +482,91 @@ function openChannel(c) {
     list.forEach(addMsg);
   });
 }
-socket.on('message', ({ channel: c, msg }) => { if (c === channel) addMsg(msg); });
+socket.on('message', ({ channel: c, msg }) => {
+  if (c === channel) addMsg(msg);
+  if (msg.id === me || msg.id === 'sys') return; // your own messages already played the send sound
+  const hit = mentionsMe(msg.body);
+  if (c !== channel) {
+    unread[c] = (unread[c] || 0) + 1;
+    if (hit) mentions[c] = (mentions[c] || 0) + 1;
+    renderChans();
+  }
+  if (isAway()) { away++; updateTitle(); }
+  playSound(hit ? 'mention' : 'msg');
+});
+let mItems = [], mSel = 0;
+function insertMention(name) {
+  const i = $('#in');
+  i.value += (i.value && !/\s$/.test(i.value) ? ' ' : '') + '@' + name + ' ';
+  i.focus(); hideMentionPop();
+}
+function mentionCandidates(frag) {
+  const f = frag.toLowerCase(), seen = new Set(), out = [];
+  const add = (name, note) => {
+    const k = name.toLowerCase();
+    if (seen.has(k) || !k.startsWith(f)) return;
+    seen.add(k); out.push({ name, note });
+  };
+  onlineList.forEach(u => { if (u.id !== me) add(u.name); });
+  add('ai', 'Ask Jenny AI');
+  return out.slice(0, 8);
+}
+function renderMentionPop() {
+  const box = $('#mpop'), inp = $('#in'); box.innerHTML = '';
+  if (!mItems.length) { box.classList.remove('on'); inp.removeAttribute('aria-activedescendant'); return; }
+  mItems.forEach((it, k) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = 'mp-' + k; b.tabIndex = -1;
+    b.setAttribute('role', 'option'); b.setAttribute('aria-selected', k === mSel ? 'true' : 'false');
+    if (k === mSel) b.classList.add('sel');
+    b.append('@' + it.name);
+    if (it.note) b.append(Object.assign(document.createElement('small'), { textContent: it.note }));
+    b.onmousedown = ev => { ev.preventDefault(); pickMention(k); }; // keep focus in the input
+    box.append(b);
+  });
+  box.classList.add('on'); inp.setAttribute('aria-activedescendant', 'mp-' + mSel);
+  box.children[mSel]?.scrollIntoView?.({ block: 'nearest' });
+}
+function hideMentionPop() { mItems = []; renderMentionPop(); }
+function updateMentionPop() {
+  const i = $('#in'), caret = i.selectionStart ?? i.value.length, before = i.value.slice(0, caret), at = before.lastIndexOf('@');
+  let items = [];
+  if (at >= 0 && (at === 0 || /\s/.test(before[at - 1]))) {
+    const frag = before.slice(at + 1);
+    if (frag.length <= 24 && !/\s$/.test(frag) && !frag.includes('\n')) {
+      items = mentionCandidates(frag);
+      // Already typed in full: nothing left to complete, so Enter should send.
+      if (items.length === 1 && items[0].name.toLowerCase() === frag.toLowerCase()) items = [];
+    }
+  }
+  mItems = items; mSel = 0; renderMentionPop();
+}
+function pickMention(k) {
+  const it = mItems[k], i = $('#in');
+  if (!it) return hideMentionPop();
+  const caret = i.selectionStart ?? i.value.length, before = i.value.slice(0, caret), at = before.lastIndexOf('@');
+  if (at < 0) return hideMentionPop();
+  const ins = '@' + it.name + ' ';
+  i.value = before.slice(0, at) + ins + i.value.slice(caret);
+  const pos = at + ins.length; i.setSelectionRange(pos, pos); i.focus(); hideMentionPop();
+}
+$('#in').addEventListener('input', updateMentionPop);
+$('#in').addEventListener('click', updateMentionPop);
+$('#in').addEventListener('keyup', e => { if (!['ArrowUp', 'ArrowDown', 'Enter', 'Tab', 'Escape'].includes(e.key)) updateMentionPop(); });
+$('#in').addEventListener('blur', hideMentionPop);
 $('#in').onkeydown = e => {
+  if (e.isComposing) return;
+  if (mItems.length) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); mSel = (mSel + (e.key === 'ArrowDown' ? 1 : -1) + mItems.length) % mItems.length; renderMentionPop(); return;
+    }
+    if (e.key === 'Tab' || e.key === 'Enter') { e.preventDefault(); pickMention(mSel); return; }
+    if (e.key === 'Escape') { e.preventDefault(); hideMentionPop(); return; }
+  }
   if (e.key !== 'Enter' || !e.target.value.trim()) return;
-  socket.emit('message', { channel, body: e.target.value }); e.target.value = '';
+  const body = e.target.value;
+  socket.emit('message', { channel, body }); e.target.value = ''; hideMentionPop();
+  if (!/^\/admin\s/.test(body.trim())) playSound('send'); // the admin password isn't a chat message
 };
 
 /* ---------- voice (WebRTC mesh) ---------- */
@@ -399,7 +618,7 @@ socket.on('peer-left', drop);
 
 async function joinVoice(r) {
   if (room === r) return;
-  if (room) leaveVoice();
+  if (room) leaveVoice(true);
   try {
     local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: prefs.echo, noiseSuppression: prefs.noise, autoGainControl: true } });
   } catch (e) {
@@ -407,24 +626,25 @@ async function joinVoice(r) {
     return;
   }
   ac = ac || new AudioContext(); ac.resume();
-  room = r; muted = false;
+  room = r; muted = false; vSeen = null;
   socket.emit('voice:join', r, peers => peers.forEach(id => connect(id, true)));
   watch(local, me);
-  $('#vr').textContent = r; $('#vp').classList.add('on'); setMuteIcon();
+  $('#vr').textContent = r; $('#vp').classList.add('on'); setMuteIcon(); playSound('vjoin');
   renderChans();
 }
-function leaveVoice() {
+function leaveVoice(silent) {
   Object.keys(pcs).forEach(drop); stopMusic();
   clearInterval(timers[me]); speaking(me, false);
   local?.getTracks().forEach(t => t.stop()); local = null;
   socket.emit('voice:leave'); room = null;
-  $('#vp').classList.remove('on'); renderChans();
+  $('#vp').classList.remove('on'); renderChans(); vSeen = null;
+  if (!silent) playSound('vleave');
 }
-$('#leave').onclick = leaveVoice;
+$('#leave').onclick = () => leaveVoice();
 $('#mute').onclick = () => {
   muted = !muted;
   local.getAudioTracks().forEach(t => t.enabled = !muted);
-  setMuteIcon();
+  setMuteIcon(); playSound(muted ? 'mute' : 'unmute');
 };
 /* ---------- music bot (everyone in the channel plays the same track, in sync) ---------- */
 const mp = new Audio(); let vol = 0.6, cur = null, yt = null; mp.volume = vol;
@@ -538,13 +758,17 @@ $('#gear').onclick = () => {
   $('#sn').value = prefs.displayName; $('#sn').placeholder = 'Same as your username';
   $('#sc').value = prefs.hue ?? hueOf(myName);
   $('#se').checked = prefs.echo; $('#sx').checked = prefs.noise; $('#serr').textContent = '';
+  $('#ssn').checked = sound.on; $('#ssv').value = sound.vol;
   $('#so').textContent = account ? 'Sign out' : 'Sign in';
   $('#set').classList.add('on');
 };
 $('#sk').onclick = () => $('#set').classList.remove('on');
+const previewSound = () => playSound('msg', { on: $('#ssn').checked, vol: +$('#ssv').value }); // let people hear the change
+$('#ssn').addEventListener('change', previewSound); $('#ssv').addEventListener('change', previewSound);
 $('#so').onclick = () => { keep(null); location.reload(); };
 $('#sf').onsubmit = async e => {
   e.preventDefault();
+  setSound({ on: $('#ssn').checked, vol: +$('#ssv').value });
   const s = { displayName: $('#sn').value.trim(), hue: +$('#sc').value, echo: $('#se').checked, noise: $('#sx').checked };
   if (account) {
     try { Object.assign(prefs, (await api('/api/settings', 'PUT', s)).settings); socket.emit('refresh'); }
@@ -582,7 +806,7 @@ function openMenu(id, name, x, y) {
     item('Pause music', () => cmd('!pause')); item('Resume music', () => cmd('!resume'));
     item('Skip track', () => cmd('!skip')); item('Stop and clear queue', () => cmd('!stop')); item('Show queue', () => cmd('!queue'));
   } else if (id === 'ai-bot') {
-    item('Mention', () => { const i = $('#in'); i.value += '@ai '; i.focus(); });
+    item('Mention', () => insertMention('ai'));
     item('Copy name', () => navigator.clipboard && navigator.clipboard.writeText(name));
   } else if (id === me) {
     item('Open settings', () => $('#gear').click());
@@ -591,7 +815,7 @@ function openMenu(id, name, x, y) {
       slider('Volume', userVol.get(id) ?? 100, v => { userVol.set(id, v); a.volume = v / 100; });
       item(localMuted.has(id) ? 'Unmute for me' : 'Mute for me', () => toggleUser(id));
     } else note('Join their voice channel to change their volume.');
-    item('Mention', () => { const i = $('#in'); i.value += '@' + name + ' '; i.focus(); });
+    item('Mention', () => insertMention(name));
     item('Copy name', () => navigator.clipboard && navigator.clipboard.writeText(name));
     const t = onlineList.find(u => u.id === id);
     if (isAdmin && t && !t.admin) {
