@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huddle</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg0:#101a26;--bg1:#16222f;--bg2:#1c2b3b;--line:#2a3b4e;--tx:#e6edf4;--dim:#8ea1b5;--acc:#5fd3b3;--warn:#f2c14e;--bad:#ef6f6c}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:15px/1.45 'Bricolage Grotesque',system-ui,sans-serif;background:var(--bg0);color:var(--tx);display:flex}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#login{position:fixed;inset:0;background:var(--bg0);display:grid;place-items:center;z-index:9}
+#login form{width:min(360px,90vw);display:grid;gap:14px}
+#login h1{font-size:44px;font-weight:800;letter-spacing:-1.5px}
+#login p{color:var(--dim)}
+input{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:11px 13px;width:100%}
+.go{background:var(--acc);color:#07241b;font-weight:600;border-radius:8px;padding:11px}
+#side{width:250px;background:var(--bg1);border-right:1px solid var(--line);display:flex;flex-direction:column;flex:none}
+#side header{padding:16px;font-weight:800;font-size:20px;letter-spacing:-.5px;border-bottom:1px solid var(--line)}
+#chans{flex:1;overflow:auto;padding:10px 8px}
+.grp{color:var(--dim);font-size:13px;padding:12px 8px 4px}
+.ch{display:flex;width:100%;gap:8px;padding:7px 10px;border-radius:6px;color:var(--dim);text-align:left}
+.ch:hover{background:var(--bg2);color:var(--tx)}
+.ch.on{background:var(--bg2);color:var(--tx);font-weight:600}
+.vm{display:flex;align-items:center;gap:8px;padding:3px 10px 3px 26px;color:var(--dim);font-size:14px}
+.av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;color:#0b1520;flex:none;box-shadow:0 0 0 2px transparent;transition:box-shadow .1s}
+.vm .av{width:22px;height:22px;font-size:11px}
+.talk .av{box-shadow:0 0 0 2px var(--bg1),0 0 0 4px var(--acc)}
+#vp{display:none;padding:10px 12px;border-top:1px solid var(--line);background:var(--bg0)}
+#vp.on{display:block}
+#vp b{color:var(--acc);font-size:13px}
+#vp div{display:flex;gap:6px;margin-top:6px;justify-content:space-between;align-items:center}
+#vp span{color:var(--dim);font-size:13px}
+.pill{background:var(--bg2);border-radius:6px;padding:6px 10px;font-size:13px}
+.pill.bad{background:var(--bad);color:#2b0907}
+#me{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center}
+#main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bg2)}
+#main header{padding:14px 20px;border-bottom:1px solid var(--line);font-weight:600}
+#msgs{flex:1;overflow:auto;padding:16px 20px;display:flex;flex-direction:column}
+.m{display:flex;gap:12px;margin-top:14px}
+.m.cont{margin-top:2px;padding-left:38px}
+.m.cont .av{display:none}
+.m .who{font-weight:600;margin-right:8px}
+.m time{color:var(--dim);font-size:12px}
+.m p{white-space:pre-wrap;overflow-wrap:anywhere}
+.empty{margin:auto;color:var(--dim);text-align:center}
+#send{padding:0 20px 20px}
+#send input{padding:13px 14px}
+#users{width:200px;background:var(--bg1);border-left:1px solid var(--line);padding:14px 10px;flex:none;overflow:auto}
+#users .vm{padding-left:6px;color:var(--tx)}
+@media(max-width:800px){#users{display:none}#side{width:190px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="login">
+  <form id="lf">
+    <h1>Huddle</h1>
+    <p>Pick a name and jump into the chat or a voice channel.</p>
+    <input id="nm" maxlength="24" placeholder="Your name" autocomplete="nickname" required>
+    <button class="go">Join Huddle</button>
+  </form>
+</div>
+
+<aside id="side">
+  <header>Huddle</header>
+  <div id="chans"></div>
+  <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill" id="mute">Mute</button> <button class="pill bad" id="leave">Leave</button></span></div></div>
+  <div id="me"><span class="av" id="meav"></span><span id="mename"></span></div>
+</aside>
+<main id="main">
+  <header id="title"></header>
+  <div id="msgs"></div>
+  <div id="send"><input id="in" maxlength="2000" placeholder="Send a message" autocomplete="off"></div>
+</main>
+<aside id="users"><div class="grp" style="padding-top:0">Online</div><div id="ul"></div></aside>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const socket = io();
+let me = '', myName = '', channel = 'general', room = null, local = null, muted = false, ac = null;
+let textCh = [], voiceSt = {};
+const pcs = {}, timers = {};
+const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+const color = n => `hsl(${[...n].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 360} 60% 70%)`;
+function avatar(name) {
+  const s = document.createElement('span');
+  s.className = 'av'; s.textContent = name[0].toUpperCase(); s.style.background = color(name);
+  return s;
+}
+
+/* ---------- login ---------- */
+$('#lf').onsubmit = e => {
+  e.preventDefault();
+  myName = $('#nm').value.trim();
+  socket.emit('join', myName);
+};
+socket.on('init', d => {
+  me = d.id; textCh = d.text; voiceSt = d.voice;
+  $('#login').remove();
+  $('#mename').textContent = myName; $('#meav').replaceWith(Object.assign(avatar(myName), { id: 'meav' }));
+  renderChans(); openChannel('general');
+});
+
+/* ---------- sidebar ---------- */
+function renderChans() {
+  const box = $('#chans'); box.innerHTML = '';
+  const g = t => { const d = document.createElement('div'); d.className = 'grp'; d.textContent = t; box.append(d); };
+  g('Text channels');
+  textCh.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'ch' + (c === channel ? ' on' : ''); b.textContent = '# ' + c;
+    b.onclick = () => openChannel(c); box.append(b);
+  });
+  g('Voice channels');
+  Object.entries(voiceSt).forEach(([r, members]) => {
+    const b = document.createElement('button');
+    b.className = 'ch' + (r === room ? ' on' : ''); b.textContent = '🔊 ' + r;
+    b.onclick = () => joinVoice(r); box.append(b);
+    members.forEach(m => {
+      const d = document.createElement('div'); d.className = 'vm'; d.dataset.uid = m.id;
+      d.append(avatar(m.name), m.name); box.append(d);
+    });
+  });
+}
+socket.on('voice', s => { voiceSt = s; renderChans(); });
+socket.on('online', list => {
+  const ul = $('#ul'); ul.innerHTML = '';
+  list.forEach(u => { const d = document.createElement('div'); d.className = 'vm'; d.append(avatar(u.name), u.name); ul.append(d); });
+});
+
+/* ---------- text chat ---------- */
+let last = null;
+function addMsg(m) {
+  const box = $('#msgs'); box.querySelector('.empty')?.remove();
+  const cont = last && last.id === m.id && m.ts - last.ts < 300000;
+  const d = document.createElement('div'); d.className = 'm' + (cont ? ' cont' : '');
+  const body = document.createElement('div');
+  if (!cont) {
+    const h = document.createElement('div');
+    const w = Object.assign(document.createElement('span'), { className: 'who', textContent: m.name });
+    w.style.color = color(m.name);
+    const t = Object.assign(document.createElement('time'), { textContent: new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+    h.append(w, t); body.append(h);
+  }
+  body.append(Object.assign(document.createElement('p'), { textContent: m.body }));
+  d.append(avatar(m.name), body); box.append(d); last = m;
+  box.scrollTop = box.scrollHeight;
+}
+function openChannel(c) {
+  channel = c; last = null; renderChans();
+  $('#title').textContent = '# ' + c; $('#in').placeholder = 'Message #' + c;
+  $('#msgs').innerHTML = '';
+  socket.emit('history', c, list => {
+    if (!list.length) $('#msgs').innerHTML = `<div class="empty">Nothing in #${c} yet. Say hello.</div>`;
+    list.forEach(addMsg);
+  });
+}
+socket.on('message', ({ channel: c, msg }) => { if (c === channel) addMsg(msg); });
+$('#in').onkeydown = e => {
+  if (e.key !== 'Enter' || !e.target.value.trim()) return;
+  socket.emit('message', { channel, body: e.target.value }); e.target.value = '';
+};
+
+/* ---------- voice (WebRTC mesh) ---------- */
+function speaking(id, on) { document.querySelectorAll(`[data-uid="${id}"]`).forEach(el => el.classList.toggle('talk', on)); }
+function watch(stream, id) {
+  const an = ac.createAnalyser(); an.fftSize = 512;
+  ac.createMediaStreamSource(stream).connect(an);
+  const buf = new Uint8Array(an.fftSize);
+  timers[id] = setInterval(() => {
+    an.getByteTimeDomainData(buf);
+    let s = 0; for (const v of buf) s += Math.abs(v - 128);
+    speaking(id, s / buf.length > 2.5);
+  }, 120);
+}
+function connect(id, initiator) {
+  const p = new RTCPeerConnection(ICE); pcs[id] = p; p.q = Promise.resolve();
+  p.onicecandidate = e => e.candidate && socket.emit('signal', { to: id, data: { candidate: e.candidate } });
+  p.ontrack = e => {
+    let a = document.getElementById('a-' + id);
+    if (!a) { a = Object.assign(document.createElement('audio'), { id: 'a-' + id, autoplay: true }); document.body.append(a); watch(e.streams[0], id); }
+    a.srcObject = e.streams[0];
+  };
+  if (initiator) p.onnegotiationneeded = async () => {
+    await p.setLocalDescription(await p.createOffer());
+    socket.emit('signal', { to: id, data: { sdp: p.localDescription } });
+  };
+  local.getTracks().forEach(t => p.addTrack(t, local));
+  return p;
+}
+socket.on('signal', ({ from, data }) => {
+  if (!room || !local) return;
+  const p = pcs[from] || connect(from, false);
+  p.q = p.q.then(async () => {   // handle one message at a time per peer
+    if (data.sdp) {
+      await p.setRemoteDescription(data.sdp);
+      if (data.sdp.type === 'offer') {
+        await p.setLocalDescription(await p.createAnswer());
+        socket.emit('signal', { to: from, data: { sdp: p.localDescription } });
+      }
+    } else if (data.candidate) await p.addIceCandidate(data.candidate);
+  }).catch(console.warn);
+});
+function drop(id) {
+  pcs[id]?.close(); delete pcs[id];
+  document.getElementById('a-' + id)?.remove();
+  clearInterval(timers[id]); delete timers[id];
+}
+socket.on('peer-left', drop);
+
+async function joinVoice(r) {
+  if (room === r) return;
+  if (room) leaveVoice();
+  try {
+    local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  } catch (e) {
+    alert('Could not access your microphone. Allow mic access (and use localhost or HTTPS) to join voice.');
+    return;
+  }
+  ac = ac || new AudioContext(); ac.resume();
+  room = r; muted = false;
+  socket.emit('voice:join', r, peers => peers.forEach(id => connect(id, true)));
+  watch(local, me);
+  $('#vr').textContent = r; $('#vp').classList.add('on'); $('#mute').textContent = 'Mute';
+  renderChans();
+}
+function leaveVoice() {
+  Object.keys(pcs).forEach(drop);
+  clearInterval(timers[me]); speaking(me, false);
+  local?.getTracks().forEach(t => t.stop()); local = null;
+  socket.emit('voice:leave'); room = null;
+  $('#vp').classList.remove('on'); renderChans();
+}
+$('#leave').onclick = leaveVoice;
+$('#mute').onclick = () => {
+  muted = !muted;
+  local.getAudioTracks().forEach(t => t.enabled = !muted);
+  $('#mute').textContent = muted ? 'Unmute' : 'Mute';
+};
+socket.on('disconnect', () => { if (room) leaveVoice(); });
+</script>
+</body>
+</html>
