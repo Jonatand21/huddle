@@ -190,6 +190,11 @@ html[data-theme="light"] .badge{color:#fff}
 #lb.on{display:grid}#lb img{max-width:100%;max-height:100%;border-radius:8px}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:25;background:var(--bg3);border:1px solid var(--line2);border-radius:20px;padding:6px 14px;font-size:13px;box-shadow:var(--shadow);display:none}
 #toast.on{display:block}
+.pill[hidden]{display:none}
+.pill.ic.on{background:var(--acc);border-color:var(--acc);color:#06241c}
+#vp div{flex-wrap:wrap}#vp div>span:first-child{flex:1 0 100%}#vp div>span:last-child{display:flex;gap:6px;flex-wrap:wrap}
+.lst{display:inline-grid;color:var(--acc);flex:none}
+select{background:var(--bg0);border:1px solid var(--line);border-radius:var(--radius);padding:11px 13px;width:100%}
 .say{display:grid;place-items:center;width:26px;height:26px;border-radius:6px;color:var(--dim);transition:background .1s,color .1s}
 .say:hover{background:var(--bg3);color:var(--tx)}.say.on{color:var(--acc)}
 .tb:has(.say.on){opacity:1}
@@ -213,7 +218,7 @@ html[data-theme="light"] .badge{color:#fff}
 <aside id="side">
   <header><span>Huddle</span><button class="theme-switch" id="theme" type="button" title="Switch to light mode" aria-label="Switch to light mode"><span id="theme-icon"></span><span id="theme-label">Light</span></button></header>
   <div id="chans"></div>
-  <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill ic" id="mute"></button> <button class="pill ic" id="sbbtn" title="Soundboard" aria-label="Soundboard"></button> <button class="pill bad" id="leave">Leave</button></span></div></div>
+  <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill ic" id="mute"></button> <button class="pill ic" id="lsbtn" title="Let Jenny listen" aria-label="Let Jenny listen" aria-pressed="false"></button> <button class="pill ic" id="sbbtn" title="Soundboard" aria-label="Soundboard"></button> <button class="pill bad" id="leave">Leave</button></span></div></div>
   <div id="me"><span class="av" id="meav"></span><span id="mename"></span><span class="role" id="merole" hidden></span><span class="mic-off" id="memute" hidden></span><button class="mu" id="gear" title="Settings" aria-label="Settings"></button></div>
 </aside>
 <main id="main">
@@ -239,6 +244,8 @@ html[data-theme="light"] .badge{color:#fff}
   <label class="chk"><input id="ssn" type="checkbox">Sound effects</label>
   <label>Sound volume<input id="ssv" type="range" min="0" max="100"></label>
   <p class="hint">Sound settings are saved on this device only.</p>
+  <label>Language Jenny should understand<select id="svl"><option value="">Browser default</option><option value="sv-SE">Svenska</option><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option></select></label>
+  <p class="hint">Used when you let Jenny listen in a voice channel. Saved on this device only.</p>
   <div id="serr" role="alert"></div>
   <div class="row"><button type="button" class="pill" id="so"></button><button type="button" class="pill" id="sk">Cancel</button><button class="go">Save</button></div>
 </form></div>
@@ -559,6 +566,7 @@ function renderChans() {
       const badge = m.bot ? roleBadge('bot') : roleBadge(m.role);
       if (badge) d.append(badge);
       if (m.muted) d.append(micOffIcon(m.name));
+      if (m.listen) d.append(Object.assign(document.createElement('span'), { className: 'lst', innerHTML: ico('<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/>', 15), title: 'Jenny can hear ' + m.name }));
       if (m.id !== me && !m.bot && r === room) {
         const off = localMuted.has(m.id);
         const u = document.createElement('button');
@@ -846,7 +854,7 @@ async function joinVoice(r) {
   renderChans();
 }
 function leaveVoice(silent) {
-  Object.keys(pcs).forEach(drop); stopMusic();
+  Object.keys(pcs).forEach(drop); stopMusic(); setListen(false, true);
   clearInterval(timers[me]); speaking(me, false);
   local?.getTracks().forEach(t => t.stop()); local = null;
   socket.emit('voice:leave'); room = null; muted = false;
@@ -858,7 +866,7 @@ $('#mute').onclick = () => {
   muted = !muted;
   local.getAudioTracks().forEach(t => t.enabled = !muted);
   socket.emit('voice:mute', muted); // lets everyone see the muted-mic icon next to you
-  setMuteIcon(); playSound(muted ? 'mute' : 'unmute');
+  setMuteIcon(); playSound(muted ? 'mute' : 'unmute'); syncListen(); // recognition uses the mic directly, so muting must stop it
 };
 /* ---------- music bot (everyone in the channel plays the same track, in sync) ---------- */
 const mp = new Audio(); let vol = 0.6, cur = null, yt = null; mp.volume = vol;
@@ -978,7 +986,7 @@ $('#gear').onclick = () => {
   $('#sn').value = prefs.displayName; $('#sn').placeholder = 'Same as your username';
   $('#sc').value = prefs.hue ?? hueOf(myName);
   $('#se').checked = prefs.echo; $('#sx').checked = prefs.noise; $('#serr').textContent = '';
-  $('#ssn').checked = sound.on; $('#ssv').value = sound.vol;
+  $('#ssn').checked = sound.on; $('#ssv').value = sound.vol; $('#svl').value = vlang();
   $('#so').textContent = account ? 'Sign out' : 'Sign in';
   $('#set').classList.add('on');
 };
@@ -989,6 +997,8 @@ $('#so').onclick = () => { keep(null); location.reload(); };
 $('#sf').onsubmit = async e => {
   e.preventDefault();
   setSound({ on: $('#ssn').checked, vol: +$('#ssv').value });
+  try { localStorage.setItem('huddle-vlang', $('#svl').value); } catch {}
+  restartRec();
   const s = { displayName: $('#sn').value.trim(), hue: +$('#sc').value, echo: $('#se').checked, noise: $('#sx').checked };
   if (account) {
     try { Object.assign(prefs, (await api('/api/settings', 'PUT', s)).settings); socket.emit('refresh'); }
@@ -1272,6 +1282,59 @@ function runCommand(b) {
   }
   return false;
 }
+
+/* ---------- Jenny listens to the call and answers out loud ---------- */
+// Everyone who opts in is transcribed by their own browser (the Web Speech API); only the text goes to the server.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const BOTI = ico('<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/>');
+let wantListen = false, rec = null, ttsN = 0, preDuck = null;
+$('#lsbtn').innerHTML = BOTI;
+if (!SR || !canSpeak) $('#lsbtn').hidden = true;
+const vlang = () => { try { return localStorage.getItem('huddle-vlang') || ''; } catch { return ''; } };
+function syncListen() { // run whenever mute, voice room, Jenny's own speech or the toggle changes
+  const want = wantListen && room && !muted && !ttsN;
+  if (want && !rec) {
+    const r = new SR(); r.continuous = true; r.interimResults = false; r.lang = vlang() || navigator.language || 'en-US';
+    r.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) { const t = e.results[i][0].transcript.trim(); if (t) socket.emit('voice:said', t); } };
+    r.onerror = e => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { toast('The browser blocked speech recognition.'); setListen(false); }
+      else if (e.error === 'network') toast('Speech recognition needs an internet connection.');
+    };
+    r.onend = () => { if (rec === r) { rec = null; setTimeout(syncListen, 1000); } }; // Chrome stops on silence; start again
+    rec = r; try { r.start(); } catch { rec = null; }
+  } else if (!want && rec) { const r = rec; rec = null; try { r.abort(); } catch {} }
+}
+function restartRec() { if (rec) { const r = rec; rec = null; try { r.abort(); } catch {} } syncListen(); }
+function setListen(on, silent) {
+  wantListen = on; const b = $('#lsbtn');
+  b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+  const l = on ? 'Jenny is listening to your microphone. Click to stop.' : 'Let Jenny listen (say "Jenny, ...")';
+  b.title = l; b.setAttribute('aria-label', l);
+  if (!silent) socket.emit('voice:listen', on);
+  syncListen();
+}
+$('#lsbtn').onclick = () => {
+  if (!room) return;
+  if (!wantListen && !confirm('Let Jenny listen to your microphone?\n\nYour browser turns your speech into text (in Chrome the audio is processed by Google). Jenny only answers when you say "Jenny", and everyone in the channel is told that you turned this on.')) return;
+  setListen(!wantListen);
+};
+function duck(on) { // lower the music while Jenny talks
+  if (on && preDuck == null) { preDuck = vol * 100; setVol(Math.min(preDuck, 20)); }
+  else if (!on && preDuck != null) { setVol(preDuck); preDuck = null; }
+}
+socket.on('bot:ack', () => playSound('mention'));
+socket.on('bot:speak', ({ text }) => {
+  if (!room || !canSpeak || !text) return;
+  const lang = guessLang(text), voice = pickVoice(lang);
+  ttsN++; syncListen(); duck(true); // stop listening while she talks so she doesn't hear herself
+  const done = () => { if (--ttsN <= 0) { ttsN = 0; duck(false); setTimeout(syncListen, 600); } };
+  const parts = speechChunks(text);
+  parts.forEach((p, i) => {
+    const u = new SpeechSynthesisUtterance(p); u.lang = voice ? voice.lang : lang; if (voice) u.voice = voice;
+    if (i === parts.length - 1) { u.onend = done; u.onerror = done; }
+    speechSynthesis.speak(u);
+  });
+});
 
 socket.on('disconnect', () => { if (room) leaveVoice(); });
 </script>

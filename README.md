@@ -57,6 +57,15 @@ When running on Render without `DATABASE_URL`, account registration is disabled 
 
 Slash commands (type `/` to see suggestions, `/help` lists them): `/me`, `/shrug`, `/tableflip`, `/unflip`, `/flip`, `/roll 2d6`, `/poll "Question" "A" "B"`, `/gif`, `/sound`, and for owners and admins `/kick name` and `/ban name`.
 
+## Jenny in voice calls
+
+In a voice channel, click the robot button to let Jenny listen to **your** microphone. Then say, for example, "Jenny, what is the capital of Australia?", "Jenny, play Daft Punk One More Time" or "Jenny, skip". She answers out loud (everyone in the channel hears it) and posts the answer in #general. Saying only "Jenny" makes her wait for your question for a few seconds.
+
+- Opt-in per person: only people who turned it on are transcribed, everyone in the channel is notified, and a robot icon shows next to them. Muting your microphone also stops it.
+- Speech recognition runs in your browser (Web Speech API, works in Chrome, Edge and Safari, not Firefox). In Chrome the audio is processed by Google. The server only receives text, keeps the last few minutes in memory for context, and never saves it.
+- Replies use the same `GEMINI_API_KEY` and rate limits as `@AI`. The recognition language is chosen in Settings.
+- Use headphones if you can: speakers can make other people's microphones pick up Jenny's voice.
+
 ## Saved messages
 
 When `DATABASE_URL` is set, chat history is saved to PostgreSQL (tables `messages`, `polls` and `images` are created automatically) and restored on startup: the latest 100 messages per channel, with their reactions, polls and pictures. Deleted messages and messages older than the latest 100 are removed from the database too, along with their pictures, so storage stays bounded (on a 1 GB free database, keep pictures reasonably small). Without a database, local development saves to `data/chat.json` (pictures are not saved), and on Render chat resets on every restart.
