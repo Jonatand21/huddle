@@ -430,7 +430,7 @@ $('#mute').onclick = () => {
 const mp = new Audio(); let vol = 0.6, cur = null, yt = null; mp.volume = vol;
 mp.onended = () => cur && socket.emit('music:ended', { id: cur.id });
 mp.onerror = () => cur && socket.emit('music:ended', { id: cur.id, err: true });
-$('#vol').oninput = e => setVol(e.target.value);
+$('#vol')?.addEventListener('input', e => setVol(e.target.value)); // optional element; music volume lives in the bot's right-click menu
 function ytLoad(cb) {
   if (window.YT && YT.Player) return cb();
   window.onYouTubeIframeAPIReady = cb;
@@ -581,6 +581,9 @@ function openMenu(id, name, x, y) {
     slider('Music volume', Math.round(vol * 100), setVol);
     item('Pause music', () => cmd('!pause')); item('Resume music', () => cmd('!resume'));
     item('Skip track', () => cmd('!skip')); item('Stop and clear queue', () => cmd('!stop')); item('Show queue', () => cmd('!queue'));
+  } else if (id === 'ai-bot') {
+    item('Mention', () => { const i = $('#in'); i.value += '@ai '; i.focus(); });
+    item('Copy name', () => navigator.clipboard && navigator.clipboard.writeText(name));
   } else if (id === me) {
     item('Open settings', () => $('#gear').click());
   } else {
@@ -611,6 +614,8 @@ function bindUserContextMenu(el, id, name) {
   });
 }
 document.addEventListener('click', e => { if (!e.target.closest('#ctx')) closeMenu(); });
+// Right-clicking anywhere that isn't a user/bot row closes an open menu (rows stop propagation themselves).
+document.addEventListener('contextmenu', e => { if (!e.target.closest('#ctx')) closeMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 addEventListener('resize', closeMenu);
 $('#msgs').addEventListener('scroll', closeMenu);
