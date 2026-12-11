@@ -259,6 +259,9 @@ socket.on('init', d => {
   $('#login').remove();
   setMe(d.name, d.hue);
   renderChans(); openChannel('general');
+  // Ask for a fresh snapshot after initialization, so the Online panel is populated
+  // even if the initial broadcast happened before this client finished joining.
+  socket.emit('get-online');
 });
 socket.on('profile', p => setMe(p.name, p.hue));
 
@@ -570,9 +573,15 @@ function openMenu(id, name, x, y) {
   ctx.style.top = Math.max(8, Math.min(y, innerHeight - ctx.offsetHeight - 8)) + 'px';
 }
 document.addEventListener('contextmenu', e => {
-  const el = e.target.closest('[data-who]');
+  // Support chat messages, Online rows, and voice-channel member rows.
+  const el = e.target instanceof Element ? e.target.closest('[data-who], [data-uid]') : null;
   if (!el || e.target.closest('#ctx')) return;
-  e.preventDefault(); openMenu(el.dataset.who, el.dataset.wname, e.clientX, e.clientY);
+  const id = el.dataset.who || el.dataset.uid;
+  if (!id) return;
+  const known = onlineList.find(u => u.id === id);
+  const name = el.dataset.wname || known?.name || (id === 'bot' ? 'Jenny' : id);
+  e.preventDefault();
+  openMenu(id, name, e.clientX, e.clientY);
 });
 document.addEventListener('click', e => { if (!e.target.closest('#ctx')) closeMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });

@@ -17,13 +17,15 @@
      npm start
      ```
    - Render: open your service's **Environment** settings, add `GEMINI_API_KEY`, save, and redeploy/restart.
-3. In chat, mention `@AI` followed by a question, or use `!ai` followed by a question.
+3. In chat, mention `@AI` followed by a question, or use `!ai` followed by a question. Jenny AI can also search YouTube and queue a song when you ask directly to play it. Join a voice channel first, then try `@AI play Daft Punk One More Time` or `!ai spela ABBA Dancing Queen`. The search uses the free `yt-search` package and plays the selected result through the existing YouTube embedded player; no additional API key is required.
 
-Example:
+Examples:
 
 ```text
 @AI Explain how WebRTC works in simple terms.
 !ai Vad är skillnaden mellan TCP och UDP?
+@AI play Daft Punk One More Time
+!ai spela ABBA Dancing Queen
 ```
 
 The default model is `gemini-3.1-flash-lite`. You can override it by setting `GEMINI_MODEL` on the server. The API key is only used by the server and is never sent to the browser. The AI receives a short excerpt of recent messages in the same channel as context. Requests have basic per-user and server-wide rate limits.
