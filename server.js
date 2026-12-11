@@ -121,19 +121,45 @@ app.put('/api/settings', route(async (req, res) => {
 // In-memory state (resets on restart)
 const text = { general: [], random: [], dev: [] };
 const voice = { Lounge: new Map(), 'Study hall': new Map() };
-const users = new Map(); // id -> { name, room, admin, tries }
+const users = new Map(); // id -> { name, room, role, admin, muted, tries }
 const bans = new Map();  // ip -> { id, name }
 const music = {};        // room -> { queue, cur, paused, offset, since, channel }
 let banId = 0, trackId = 0;
 
 const ipOf = (s) => String(s.handshake.headers['x-forwarded-for'] || s.handshake.address || '').split(',')[0].trim();
-const online = () => [...users].map(([id, u]) => ({ id, name: u.name, hue: u.hue, admin: !!u.admin }));
+const online = () => [...users].map(([id, u]) => ({ id, name: u.name, hue: u.hue, admin: !!u.admin, role: u.role, guest: !u.account }));
 const banList = () => [...bans.values()];
 const toAdmins = (ev, d) => users.forEach((u, id) => u.admin && io.to(id).emit(ev, d));
 
+/* ---------- roles ---------- */
+const ROLES = ['owner', 'admin', 'user', 'bot'];
+const ROLE_LABEL = { owner: 'Owner', admin: 'Admin', user: 'User', bot: 'Bot' };
+// Owners and admins can moderate (kick/ban).
+const isMod = (role) => role === 'owner' || role === 'admin';
+// Owners can give anyone any role. Admins can only switch regular users and bots between User and Bot.
+const canAssign = (actor, from, to) =>
+  actor === 'owner' || (actor === 'admin' && ['user', 'bot'].includes(from) && ['user', 'bot'].includes(to));
+
+function applyRole(u, role, notice) {
+  u.role = role; u.admin = isMod(role);
+  const s = io.sockets.sockets.get(u.id);
+  if (!s) return;
+  s.emit('perms', { role, admin: u.admin });
+  if (u.admin) s.emit('bans', banList());
+  s.emit('notice', notice || `Your role is now ${ROLE_LABEL[role]}.`);
+}
+
+// Accounts keep their role in the database; guests only keep it until they leave.
+async function setRole(u, role, notice) {
+  if (u.account) await db.setRole(u.account, role);
+  users.forEach((x) => { if (x === u || (u.account && x.account === u.account)) applyRole(x, role, notice); });
+  io.emit('online', online());
+  io.emit('voice', voiceState());
+}
+
 const voiceState = () =>
   Object.fromEntries(Object.entries(voice).map(([r, m]) => {
-    const a = [...m].map(([id, name]) => ({ id, name, hue: users.get(id)?.hue }));
+    const a = [...m].map(([id, name]) => ({ id, name, hue: users.get(id)?.hue, role: users.get(id)?.role, muted: !!users.get(id)?.muted }));
     if (music[r] && music[r].cur) a.push({ id: 'bot', name: BOT, bot: true });
     return [r, a];
   }));
@@ -341,27 +367,29 @@ io.on('connection', (socket) => {
     voice[r].delete(socket.id);
     socket.leave('v:' + r);
     for (const id of voice[r].keys()) io.to(id).emit('peer-left', socket.id);
-    u.room = null;
+    u.room = null; u.muted = false;
     if (!voice[r].size) delete music[r];
     io.emit('voice', voiceState());
   };
 
   socket.on('join', async (arg) => {
     if (users.has(socket.id)) return;
-    let name, hue, account = null;
+    let name, hue, account = null, role = 'user';
     if (arg && typeof arg === 'object' && arg.token) {
       const un = verify(arg.token), acc = un && (await db.get(un));
       if (!acc) return socket.emit('joinerr', 'Your session expired. Sign in again.');
       const s = settingsOf(acc);
       account = acc.name; name = s.displayName || acc.name; hue = s.hue;
+      if (ROLES.includes(acc.role)) role = acc.role;
     } else {
       name = String((typeof arg === 'string' ? arg : arg && arg.name) || '').trim().slice(0, 24) || 'Guest';
       if (RESERVED.has(name.toLowerCase()) || (await db.get(name)))
         return socket.emit('joinerr', 'That name belongs to an account. Pick another or sign in.');
     }
     if (users.has(socket.id)) return;
-    users.set(socket.id, { id: socket.id, name, hue, account, room: null, admin: false, tries: 0 });
-    socket.emit('init', { id: socket.id, name, hue, account: !!account, text: Object.keys(text), voice: voiceState() });
+    users.set(socket.id, { id: socket.id, name, hue, account, room: null, role, admin: isMod(role), muted: false, tries: 0 });
+    socket.emit('init', { id: socket.id, name, hue, account: !!account, role, admin: isMod(role), text: Object.keys(text), voice: voiceState() });
+    if (isMod(role)) socket.emit('bans', banList());
     // Send an explicit snapshot to the newly joined client as well as broadcasting
     // it to everyone. This prevents the Online panel from depending on event timing.
     socket.emit('online', online());
@@ -394,18 +422,28 @@ io.on('connection', (socket) => {
     body = String(body || '').trim().slice(0, 2000);
     if (!u || !text[channel] || !body) return;
     if (body.startsWith('/admin ')) { // never posted to chat
-      if (u.admin) return;
+      if (u.role === 'owner') return;
       if (++u.tries > 5 || !crypto.timingSafeEqual(sha(body.slice(7).trim()), sha(ADMIN_PASSWORD)))
         return socket.emit('notice', 'Wrong admin password.');
-      u.admin = true;
-      socket.emit('admin');
-      socket.emit('bans', banList());
-      return io.emit('online', online());
+      // The server password is what makes someone the Owner. Owners can then hand out roles.
+      return setRole(u, 'owner', 'Password accepted. You are now the Owner.')
+        .catch((e) => { console.error(e); socket.emit('notice', 'Could not save your role. Try again.'); });
     }
-    post(channel, { id: socket.id, name: u.name, hue: u.hue, body, ts: Date.now() });
+    post(channel, { id: socket.id, name: u.name, hue: u.hue, role: u.role, body, ts: Date.now() });
     const aiMatch = body.match(/^!ai\s+([\s\S]+)/i) || body.match(/@ai\b[,:]?\s*([\s\S]+)/i);
     if (aiMatch && aiMatch[1].trim()) answerAI(u, channel, aiMatch[1].trim());
     if (body[0] === '!') botCmd(u, channel, body);
+  });
+
+  /* roles (right-click a user) */
+  socket.on('set-role', async (arg) => {
+    const actor = users.get(socket.id), { id, role } = arg || {}, t = users.get(id);
+    if (!actor || !t || !ROLES.includes(role) || t.role === role) return;
+    if (t === actor) return socket.emit('notice', "You can't change your own role.");
+    if (!canAssign(actor.role, t.role, role)) return socket.emit('notice', "You don't have permission to change that role.");
+    try { await setRole(t, role); }
+    catch (e) { console.error(e); return socket.emit('notice', 'Could not save that role. Try again.'); }
+    socket.emit('notice', `${t.name} is now ${ROLE_LABEL[role]}.`);
   });
 
   /* moderation */
@@ -440,13 +478,20 @@ io.on('connection', (socket) => {
     leave();
     const peers = [...voice[room].keys()];
     voice[room].set(socket.id, u.name);
-    u.room = room;
+    u.room = room; u.muted = false;
     socket.join('v:' + room);
     cb && cb(peers);
     socket.emit('music', mstate(room));
     io.emit('voice', voiceState());
   });
   socket.on('voice:leave', leave);
+  // Tell everyone when someone mutes their microphone, so a muted-mic icon shows next to them.
+  socket.on('voice:mute', (m) => {
+    const u = users.get(socket.id);
+    if (!u || !u.room || u.muted === !!m) return;
+    u.muted = !!m;
+    io.emit('voice', voiceState());
+  });
   socket.on('signal', ({ to, data }) => io.to(to).emit('signal', { from: socket.id, data }));
 
   socket.on('music:ended', ({ id, err }) => {

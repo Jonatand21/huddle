@@ -18,6 +18,8 @@ exports.init = async () => {
     });
     await pool.query(`CREATE TABLE IF NOT EXISTS accounts (
       key TEXT PRIMARY KEY, name TEXT NOT NULL, hash TEXT NOT NULL, settings JSONB NOT NULL DEFAULT '{}')`);
+    // Roles (owner/admin/user/bot) were added later, so upgrade existing tables in place.
+    await pool.query(`ALTER TABLE accounts ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user'`);
     console.log('Accounts: using Postgres.');
   } else if (onRender) {
     // Render service filesystems are ephemeral unless a persistent disk is mounted.
@@ -44,7 +46,7 @@ exports.create = async (name, hash, settings) => {
     return r.rowCount === 1;
   }
   if (mem[key(name)]) return false;
-  mem[key(name)] = { name, hash, settings };
+  mem[key(name)] = { name, hash, settings, role: 'user' };
   save();
   return true;
 };
@@ -52,7 +54,7 @@ exports.create = async (name, hash, settings) => {
 exports.get = async (name) => {
   if (onRender && !pool) return null;
   if (pool) {
-    const r = await pool.query('SELECT name, hash, settings FROM accounts WHERE key = $1', [key(name)]);
+    const r = await pool.query('SELECT name, hash, settings, role FROM accounts WHERE key = $1', [key(name)]);
     return r.rows[0] || null;
   }
   return mem[key(name)] || null;
@@ -62,4 +64,10 @@ exports.setSettings = async (name, settings) => {
   if (onRender && !pool) { const e = new Error('Account settings cannot be saved because DATABASE_URL is not configured on Render.'); e.code = 'PERSISTENCE_REQUIRED'; throw e; }
   if (pool) { await pool.query('UPDATE accounts SET settings = $2 WHERE key = $1', [key(name), settings]); return; }
   if (mem[key(name)]) { mem[key(name)].settings = settings; save(); }
+};
+
+exports.setRole = async (name, role) => {
+  if (onRender && !pool) { const e = new Error('Roles cannot be saved because DATABASE_URL is not configured on Render.'); e.code = 'PERSISTENCE_REQUIRED'; throw e; }
+  if (pool) { await pool.query('UPDATE accounts SET role = $2 WHERE key = $1', [key(name), role]); return; }
+  if (mem[key(name)]) { mem[key(name)].role = role; save(); }
 };

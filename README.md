@@ -46,6 +46,18 @@ Google's free tier has usage limits and may use submitted content to improve Goo
 
 When running on Render without `DATABASE_URL`, account registration is disabled rather than saving accounts to temporary storage. Guest access still works. Existing accounts that were only stored in Render's temporary `data/accounts.json` cannot be recovered after that file has been lost; users will need to register again once PostgreSQL is connected.
 
+## Roles
+
+Every user has one of four roles: **Owner**, **Admin**, **User** (default) or **Bot**. Owners and admins show a badge next to their name in the Online list, voice channels and chat, and can kick and ban.
+
+- **Becoming Owner:** type `/admin <ADMIN_PASSWORD>` in any chat channel. The message is never posted. Accounts keep the Owner role in the database, so you only need to do this once.
+- **Changing roles:** right-click a user and pick a role under **Role**. Owners can give anyone any role. Admins can only switch regular users and bots between User and Bot. Nobody can change their own role.
+- Roles on accounts are saved in the `accounts` table (a `role` column is added automatically). Guests keep a role only until they leave.
+
+## Voice
+
+When someone mutes their microphone, a muted-mic icon appears next to them in the voice channel list and the Online list, and next to your own name when you are the one muted.
+
 ## Other server settings
 
 - `PORT` (defaults to `3000`; Render supplies this automatically)
