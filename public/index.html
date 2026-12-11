@@ -37,6 +37,11 @@ input{background:var(--bg2);border:1px solid var(--line);border-radius:8px;paddi
 #vp span{color:var(--dim);font-size:13px}
 .pill{background:var(--bg2);border-radius:6px;padding:6px 10px;font-size:13px}
 .pill.bad{background:var(--bad);color:#2b0907}
+.pill.ic{display:inline-grid;place-items:center;width:34px;height:30px;padding:0;vertical-align:middle}
+.pill.ic.off{background:var(--bad);color:#2b0907}
+.mu{margin-left:auto;display:grid;place-items:center;width:26px;height:26px;border-radius:6px;color:var(--dim)}
+.mu:hover{background:var(--bg2);color:var(--tx)}
+.mu.off{color:var(--bad)}
 #me{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center}
 #main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bg2)}
 #main header{padding:14px 20px;border-bottom:1px solid var(--line);font-weight:600}
@@ -69,7 +74,7 @@ input{background:var(--bg2);border:1px solid var(--line);border-radius:8px;paddi
 <aside id="side">
   <header>Huddle</header>
   <div id="chans"></div>
-  <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill" id="mute">Mute</button> <button class="pill bad" id="leave">Leave</button></span></div></div>
+  <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill ic" id="mute"></button> <button class="pill bad" id="leave">Leave</button></span></div></div>
   <div id="me"><span class="av" id="meav"></span><span id="mename"></span></div>
 </aside>
 <main id="main">
@@ -86,6 +91,25 @@ const socket = io();
 let me = '', myName = '', channel = 'general', room = null, local = null, muted = false, ac = null;
 let textCh = [], voiceSt = {};
 const pcs = {}, timers = {};
+const localMuted = new Set(); // other users you have muted (only affects you)
+const ico = p => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const MIC = ico('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>');
+const MIC_OFF = ico('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M3 3l18 18"/>');
+const SPK = ico('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>');
+const SPK_OFF = ico('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/>');
+function setMuteIcon() {
+  const b = $('#mute');
+  b.innerHTML = muted ? MIC_OFF : MIC;
+  b.classList.toggle('off', muted);
+  const l = muted ? 'Unmute microphone' : 'Mute microphone';
+  b.title = l; b.setAttribute('aria-label', l);
+}
+function toggleUser(id) {
+  localMuted.has(id) ? localMuted.delete(id) : localMuted.add(id);
+  const a = document.getElementById('a-' + id);
+  if (a) a.muted = localMuted.has(id);
+  renderChans();
+}
 const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 
 const color = n => `hsl(${[...n].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 360} 60% 70%)`;
@@ -125,7 +149,17 @@ function renderChans() {
     b.onclick = () => joinVoice(r); box.append(b);
     members.forEach(m => {
       const d = document.createElement('div'); d.className = 'vm'; d.dataset.uid = m.id;
-      d.append(avatar(m.name), m.name); box.append(d);
+      d.append(avatar(m.name), m.name);
+      if (m.id !== me && r === room) {
+        const off = localMuted.has(m.id);
+        const u = document.createElement('button');
+        u.className = 'mu' + (off ? ' off' : ''); u.innerHTML = off ? SPK_OFF : SPK;
+        const l = (off ? 'Unmute ' : 'Mute ') + m.name;
+        u.title = l; u.setAttribute('aria-label', l);
+        u.onclick = () => toggleUser(m.id);
+        d.append(u);
+      }
+      box.append(d);
     });
   });
 }
@@ -186,7 +220,7 @@ function connect(id, initiator) {
   p.ontrack = e => {
     let a = document.getElementById('a-' + id);
     if (!a) { a = Object.assign(document.createElement('audio'), { id: 'a-' + id, autoplay: true }); document.body.append(a); watch(e.streams[0], id); }
-    a.srcObject = e.streams[0];
+    a.srcObject = e.streams[0]; a.muted = localMuted.has(id);
   };
   if (initiator) p.onnegotiationneeded = async () => {
     await p.setLocalDescription(await p.createOffer());
@@ -228,7 +262,7 @@ async function joinVoice(r) {
   room = r; muted = false;
   socket.emit('voice:join', r, peers => peers.forEach(id => connect(id, true)));
   watch(local, me);
-  $('#vr').textContent = r; $('#vp').classList.add('on'); $('#mute').textContent = 'Mute';
+  $('#vr').textContent = r; $('#vp').classList.add('on'); setMuteIcon();
   renderChans();
 }
 function leaveVoice() {
@@ -242,7 +276,7 @@ $('#leave').onclick = leaveVoice;
 $('#mute').onclick = () => {
   muted = !muted;
   local.getAudioTracks().forEach(t => t.enabled = !muted);
-  $('#mute').textContent = muted ? 'Unmute' : 'Mute';
+  setMuteIcon();
 };
 socket.on('disconnect', () => { if (room) leaveVoice(); });
 </script>
