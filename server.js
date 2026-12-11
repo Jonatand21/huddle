@@ -166,6 +166,7 @@ const voiceState = () =>
 
 /* ---------- extras: reactions, polls, pictures, GIFs, soundboard, slash commands ---------- */
 // Only own properties count as channels/rooms, so names like "constructor" can't crash the server.
+const bg = (p) => Promise.resolve(p).catch((e) => console.error('Could not save chat data:', e.message)); // saving never blocks or breaks chat
 const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 const ukey = (u) => (u.account ? 'a:' + String(u.account).toLowerCase() : 'g:' + u.id); // who a vote/reaction belongs to
 const dim = (n) => (Number.isInteger(+n) && +n >= 1 && +n <= 4000 ? +n : undefined);
@@ -224,15 +225,21 @@ function saveImage(buf, type) {
   }
   const id = crypto.randomBytes(12).toString('hex');
   images.set(id, { buf, type }); imgBytes += buf.length;
+  bg(db.saveImage(id, type, buf));
   return id;
 }
 function dropMsg(m) { // called when a message falls out of the 100-message history
-  if (m.pollId) polls.delete(m.pollId);
+  bg(db.delMsg(m.mid));
+  if (m.pollId) { polls.delete(m.pollId); bg(db.delPoll(m.pollId)); }
+  if (m.att && m.att.imgId) bg(db.delImage(m.att.imgId));
   const im = m.att && m.att.imgId && images.get(m.att.imgId);
   if (im) { images.delete(m.att.imgId); imgBytes -= im.buf.length; }
 }
-app.get('/img/:id', (req, res) => {
-  const im = /^[a-f0-9]{24}$/.test(req.params.id) && images.get(req.params.id);
+app.get('/img/:id', async (req, res) => {
+  const id = req.params.id;
+  if (!/^[a-f0-9]{24}$/.test(id)) return res.status(404).end();
+  let im = images.get(id);
+  if (!im) im = await db.getImage(id).catch(() => null); // not in memory (e.g. after a restart): load it from the database
   if (!im) return res.status(404).end();
   res.set({
     'Content-Type': im.type, 'Cache-Control': 'public, max-age=31536000, immutable',
@@ -337,7 +344,7 @@ function slash(u, channel, name, arg) {
       if (!parts) return note('Usage: /poll "Question" "Option 1" "Option 2" (2 to 10 options). You can also write /poll Question | Option 1 | Option 2');
       if (!cool(u, 'poll', 5000)) return note('Wait a few seconds before starting another poll.');
       const p = { id: ++pollSeq, q: parts[0], opts: parts.slice(1).map((t) => ({ t, v: [] })), owner: ukey(u), closed: false };
-      polls.set(p.id, p);
+      polls.set(p.id, p); bg(db.savePoll(p));
       post(channel, as({ body: p.q, pollId: p.id }));
       return emitPoll(p); // gives the creator their "Close poll" button
     }
@@ -351,6 +358,7 @@ function post(channel, msg) {
   msg.mid = ++midSeq;
   const list = text[channel];
   list.push(msg);
+  bg(db.saveMsg(channel, msg));
   while (list.length > 100) dropMsg(list.shift());
   io.emit('message', { channel, msg: outMsg(msg) });
   return msg;
@@ -682,6 +690,7 @@ io.on('connection', (socket) => {
       cur.push(key);
     }
     if (cur.length) m.rx[emoji] = cur; else delete m.rx[emoji];
+    bg(db.saveMsg(channel, m));
     emitRx(channel, m);
   });
 
@@ -702,12 +711,13 @@ io.on('connection', (socket) => {
     const key = ukey(u), had = p.opts.findIndex((o) => o.v.includes(key));
     p.opts.forEach((o) => { const i = o.v.indexOf(key); if (i >= 0) o.v.splice(i, 1); });
     if (had !== option) p.opts[option].v.push(key); // choosing your current option again removes your vote
+    bg(db.savePoll(p));
     emitPoll(p);
   });
   socket.on('poll:close', (id) => {
     const u = users.get(socket.id), p = polls.get(id);
     if (!u || !p || p.closed || (ukey(u) !== p.owner && !isMod(u.role))) return;
-    p.closed = true;
+    p.closed = true; bg(db.savePoll(p));
     emitPoll(p);
   });
 
@@ -792,6 +802,16 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 3000;
+// Put the saved chat history back into memory before accepting connections.
+async function restore() {
+  try {
+    const { msgs, polls: ps } = await db.loadChat();
+    for (const { channel, msg } of msgs) if (own(text, channel)) { text[channel].push(msg); midSeq = Math.max(midSeq, msg.mid || 0); }
+    for (const p of ps) { polls.set(p.id, p); pollSeq = Math.max(pollSeq, p.id); }
+    console.log(`Restored ${msgs.length} saved messages.`);
+  } catch (e) { console.error('Could not restore chat history:', e.message); }
+}
 db.init()
+  .then(restore)
   .then(() => server.listen(PORT, () => console.log(`Huddle running at http://localhost:${PORT}`)))
   .catch((e) => { console.error('Could not start the account database:', e.message); process.exit(1); });

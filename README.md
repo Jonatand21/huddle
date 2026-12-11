@@ -48,7 +48,7 @@ When running on Render without `DATABASE_URL`, account registration is disabled 
 
 ## Pictures, GIFs, reactions, polls and commands
 
-- **Pictures:** click the picture button, paste from the clipboard, or drag a file into the chat. Add an optional caption, then press Enter. PNG, JPEG, GIF and WebP up to 6 MB (large photos are shrunk in the browser first). Click a picture to enlarge it. Pictures are kept in memory and disappear on restart.
+- **Pictures:** click the picture button, paste from the clipboard, or drag a file into the chat. Add an optional caption, then press Enter. PNG, JPEG, GIF and WebP up to 6 MB (large photos are shrunk in the browser first). Click a picture to enlarge it. Messages, reactions, polls and pictures are saved (see below).
 - **GIFs:** click **GIF** or type `/gif cats`. Needs `GIPHY_API_KEY` or `KLIPY_API_KEY` on the server (`GIF_RATING` optional, default `pg-13`).
 - **Reactions:** hover a message and click the smiley, then click a reaction chip to add or remove yours.
 - **Delete:** authors can delete their own messages; owners and admins can delete any.
@@ -56,6 +56,10 @@ When running on Render without `DATABASE_URL`, account registration is disabled 
 - **Links** in messages are clickable.
 
 Slash commands (type `/` to see suggestions, `/help` lists them): `/me`, `/shrug`, `/tableflip`, `/unflip`, `/flip`, `/roll 2d6`, `/poll "Question" "A" "B"`, `/gif`, `/sound`, and for owners and admins `/kick name` and `/ban name`.
+
+## Saved messages
+
+When `DATABASE_URL` is set, chat history is saved to PostgreSQL (tables `messages`, `polls` and `images` are created automatically) and restored on startup: the latest 100 messages per channel, with their reactions, polls and pictures. Deleted messages and messages older than the latest 100 are removed from the database too, along with their pictures, so storage stays bounded (on a 1 GB free database, keep pictures reasonably small). Without a database, local development saves to `data/chat.json` (pictures are not saved), and on Render chat resets on every restart.
 
 ## Roles
 

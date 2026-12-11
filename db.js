@@ -6,8 +6,16 @@ const url = process.env.DATABASE_URL;
 const onRender = process.env.RENDER === 'true';
 const FILE = path.join(__dirname, 'data', 'accounts.json');
 const key = (n) => String(n).toLowerCase();
+const CHAT = path.join(__dirname, 'data', 'chat.json');
 let pool = null;
 let mem = {};
+let chat = { msgs: {}, polls: {} }; // development only (no database): mid -> { channel, msg }, id -> poll
+const saveChat = () => {
+  fs.mkdirSync(path.dirname(CHAT), { recursive: true });
+  fs.writeFileSync(CHAT + '.tmp', JSON.stringify(chat));
+  fs.renameSync(CHAT + '.tmp', CHAT);
+};
+const dev = () => !pool && !onRender;
 
 exports.init = async () => {
   if (url) {
@@ -22,13 +30,18 @@ exports.init = async () => {
       key TEXT PRIMARY KEY, name TEXT NOT NULL, hash TEXT NOT NULL, settings JSONB NOT NULL DEFAULT '{}')`);
     // Roles (owner/admin/user/bot) were added later, so upgrade existing tables in place.
     await pool.query(`ALTER TABLE accounts ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user'`);
-    console.log('Accounts: using Postgres.');
+    // Chat history: messages (with reactions), polls and pictures survive restarts.
+    await pool.query(`CREATE TABLE IF NOT EXISTS messages (mid BIGINT PRIMARY KEY, channel TEXT NOT NULL, data JSONB NOT NULL)`);
+    await pool.query(`CREATE TABLE IF NOT EXISTS polls (id INT PRIMARY KEY, data JSONB NOT NULL)`);
+    await pool.query(`CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, type TEXT NOT NULL, data BYTEA NOT NULL)`);
+    console.log('Accounts and chat history: using Postgres.');
   } else if (onRender) {
     // Render service filesystems are ephemeral unless a persistent disk is mounted.
     // Do not silently accept registrations that will disappear after a restart.
     console.error('ACCOUNTS DISABLED: DATABASE_URL is missing. Add a PostgreSQL database and set DATABASE_URL in Render Environment settings.');
   } else {
     try { mem = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch {}
+    try { chat = JSON.parse(fs.readFileSync(CHAT, 'utf8')); } catch {}
     console.log('Accounts: using local data/accounts.json (development only).');
   }
 };
@@ -72,4 +85,39 @@ exports.setRole = async (name, role) => {
   if (onRender && !pool) { const e = new Error('Roles cannot be saved because DATABASE_URL is not configured on Render.'); e.code = 'PERSISTENCE_REQUIRED'; throw e; }
   if (pool) { await pool.query('UPDATE accounts SET role = $2 WHERE key = $1', [key(name), role]); return; }
   if (mem[key(name)]) { mem[key(name)].role = role; save(); }
+};
+
+/* ---------- chat history (written as it happens; failures never break chat) ---------- */
+exports.saveMsg = async (channel, msg) => {
+  if (pool) return void (await pool.query('INSERT INTO messages (mid, channel, data) VALUES ($1,$2,$3) ON CONFLICT (mid) DO UPDATE SET data = EXCLUDED.data', [msg.mid, channel, msg]));
+  if (dev()) { chat.msgs[msg.mid] = { channel, msg }; saveChat(); }
+};
+exports.delMsg = async (mid) => {
+  if (pool) return void (await pool.query('DELETE FROM messages WHERE mid = $1', [mid]));
+  if (dev()) { delete chat.msgs[mid]; saveChat(); }
+};
+exports.savePoll = async (p) => {
+  if (pool) return void (await pool.query('INSERT INTO polls (id, data) VALUES ($1,$2) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data', [p.id, p]));
+  if (dev()) { chat.polls[p.id] = p; saveChat(); }
+};
+exports.delPoll = async (id) => {
+  if (pool) return void (await pool.query('DELETE FROM polls WHERE id = $1', [id]));
+  if (dev()) { delete chat.polls[id]; saveChat(); }
+};
+exports.saveImage = async (id, type, buf) => { if (pool) await pool.query('INSERT INTO images (id, type, data) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING', [id, type, buf]); };
+exports.getImage = async (id) => {
+  if (!pool) return null;
+  const r = await pool.query('SELECT type, data FROM images WHERE id = $1', [id]);
+  return r.rows[0] ? { type: r.rows[0].type, buf: r.rows[0].data } : null;
+};
+exports.delImage = async (id) => { if (pool) await pool.query('DELETE FROM images WHERE id = $1', [id]); };
+// The newest 100 messages per channel, oldest first, plus all polls.
+exports.loadChat = async () => {
+  if (pool) {
+    const m = await pool.query('SELECT channel, data FROM (SELECT channel, data, mid, row_number() OVER (PARTITION BY channel ORDER BY mid DESC) rn FROM messages) t WHERE rn <= 100 ORDER BY mid');
+    const p = await pool.query('SELECT data FROM polls');
+    return { msgs: m.rows.map((r) => ({ channel: r.channel, msg: r.data })), polls: p.rows.map((r) => r.data) };
+  }
+  if (dev()) return { msgs: Object.values(chat.msgs).sort((a, b) => a.msg.mid - b.msg.mid), polls: Object.values(chat.polls) };
+  return { msgs: [], polls: [] };
 };
