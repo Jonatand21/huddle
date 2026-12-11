@@ -4,91 +4,117 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Huddle</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>
 try {
   if (localStorage.getItem('huddle-theme') === 'light') document.documentElement.dataset.theme = 'light';
 } catch {}
 </script>
 <style>
-:root{--bg0:#101a26;--bg1:#16222f;--bg2:#1c2b3b;--line:#2a3b4e;--tx:#e6edf4;--dim:#8ea1b5;--acc:#5fd3b3;--warn:#f2c14e;--bad:#ef6f6c}
-html[data-theme="light"]{--bg0:#edf4f9;--bg1:#f8fbfe;--bg2:#e5eff6;--line:#c5d7e4;--tx:#102b40;--dim:#557187;--acc:#00a0bd;--warn:#946000;--bad:#c63d50}
-*{box-sizing:border-box;margin:0}
+:root{--bg0:#0d1721;--bg1:#132030;--bg2:#192a3b;--bg3:#213447;--line:#243548;--line2:#30465c;--tx:#eaf1f8;--dim:#8ba2b8;--acc:#5fd3b3;--warn:#f2c14e;--bad:#ef6f6c;--r-owner:#f2c14e;--r-admin:#ef7d78;--r-user:#8ba2b8;--r-bot:#9aa5ff;--nl:70%;--radius:8px;--shadow:0 0 0 1px rgba(255,255,255,.03) inset,0 10px 30px rgba(0,0,0,.42)}
+html[data-theme="light"]{--bg0:#edf4f9;--bg1:#f8fbfe;--bg2:#e5eff6;--bg3:#d8e6f0;--line:#c5d7e4;--line2:#adc3d4;--tx:#102b40;--dim:#557187;--acc:#00a0bd;--warn:#946000;--bad:#c63d50;--r-owner:#946000;--r-admin:#c63d50;--r-user:#557187;--r-bot:#4a4fd0;--nl:34%;--shadow:0 10px 30px rgba(16,43,64,.16)}
+*{box-sizing:border-box;margin:0;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 html,body{height:100%}
-body{font:15px/1.45 'Bricolage Grotesque',system-ui,sans-serif;background:var(--bg0);color:var(--tx);display:flex}
+body{font:15px/1.45 'Bricolage Grotesque',system-ui,sans-serif;background:var(--bg0);color:var(--tx);display:flex;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
 html[data-theme="light"] body{background-image:radial-gradient(ellipse at 20% 0%,rgba(0,160,189,.09),transparent 42%)}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #login{position:fixed;inset:0;background:var(--bg0);display:grid;place-items:center;z-index:9}
-#login form{width:min(360px,90vw);display:grid;gap:14px}
-#login h1{font-size:44px;font-weight:800;letter-spacing:-1.5px}
+#login form{width:min(380px,92vw);display:grid;gap:14px;padding:28px;background:var(--bg1);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+#login h1{font-size:44px;font-weight:800;letter-spacing:-1.8px;line-height:1.05}
 #login p{color:var(--dim)}
-input{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:11px 13px;width:100%}
-.go{background:var(--acc);color:#07241b;font-weight:600;border-radius:8px;padding:11px}
-#side{width:250px;background:var(--bg1);border-right:1px solid var(--line);display:flex;flex-direction:column;flex:none}
-#side header{padding:16px;font-weight:800;font-size:20px;letter-spacing:-.5px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}
-.theme-switch{display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;color:var(--tx);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;flex:none}
-.theme-switch:hover{background:var(--bg2)}
-#chans{flex:1;overflow:auto;padding:10px 8px}
-.grp{color:var(--dim);font-size:13px;padding:12px 8px 4px}
-.ch{display:flex;width:100%;gap:8px;padding:7px 10px;border-radius:6px;color:var(--dim);text-align:left}
+input{background:var(--bg0);border:1px solid var(--line);border-radius:var(--radius);padding:11px 13px;width:100%;transition:border-color .12s,box-shadow .12s}
+input:hover{border-color:var(--line2)}
+input:not([type=range],[type=checkbox]):focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+input::placeholder{color:var(--dim);opacity:.8}
+.go{background:var(--acc);color:#06241c;font-weight:700;border-radius:var(--radius);padding:11px;letter-spacing:.01em;transition:filter .12s,transform .06s}
+.go:hover{filter:brightness(1.08)}
+.go:active{transform:translateY(1px)}
+#side{width:252px;background:var(--bg1);border-right:1px solid var(--line);display:flex;flex-direction:column;flex:none}
+#side header{padding:0 16px;min-height:56px;font-weight:800;font-size:21px;letter-spacing:-.7px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.theme-switch{display:flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--line);border-radius:7px;color:var(--tx);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;flex:none;transition:background .12s,border-color .12s}
+.theme-switch:hover{background:var(--bg2);border-color:var(--line2)}
+#chans{flex:1;overflow:auto;padding:6px 8px 10px}
+.grp{color:var(--dim);font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;padding:14px 10px 6px}
+.ch{position:relative;display:flex;align-items:center;width:100%;gap:9px;padding:7px 10px;border-radius:6px;color:var(--dim);text-align:left;font-weight:500;transition:background .1s,color .1s}
 .ch:hover{background:var(--bg2);color:var(--tx)}
 .ch.on{background:var(--bg2);color:var(--tx);font-weight:600}
-.vm{display:flex;align-items:center;gap:8px;padding:3px 10px 3px 26px;color:var(--dim);font-size:14px}
-.av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;color:#0b1520;flex:none;box-shadow:0 0 0 2px transparent;transition:box-shadow .1s}
+.ch.on::before{content:'';position:absolute;left:-8px;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:var(--acc)}
+.chi{display:inline-grid;place-items:center;flex:none;opacity:.85}
+.vm{display:flex;align-items:center;gap:8px;min-height:30px;padding:3px 10px 3px 26px;border-radius:6px;color:var(--dim);font-size:14px;transition:background .1s}
+.vm:hover{background:var(--bg2)}
+.nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#0b1520;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14);transition:box-shadow .1s}
 .vm .av{width:22px;height:22px;font-size:11px}
 .talk .av{box-shadow:0 0 0 2px var(--bg1),0 0 0 4px var(--acc)}
 #vp{display:none;padding:10px 12px;border-top:1px solid var(--line);background:var(--bg0)}
 #vp.on{display:block}
-#vp b{color:var(--acc);font-size:13px}
+#vp b{color:var(--acc);font-size:13px;font-weight:700}
 #vp div{display:flex;gap:6px;margin-top:6px;justify-content:space-between;align-items:center}
 #vp span{color:var(--dim);font-size:13px}
-.pill{background:var(--bg2);border-radius:6px;padding:6px 10px;font-size:13px}
-.pill.bad{background:var(--bad);color:#2b0907}
+.pill{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-size:13px;font-weight:500;transition:background .1s,border-color .1s}
+.pill:hover{background:var(--bg3);border-color:var(--line2)}
+.pill.bad{background:var(--bad);border-color:var(--bad);color:#2b0907;font-weight:600}
+.pill.bad:hover{background:var(--bad);filter:brightness(1.08)}
 .pill.ic{display:inline-grid;place-items:center;width:34px;height:30px;padding:0;vertical-align:middle}
-.pill.ic.off{background:var(--bad);color:#2b0907}
-.mu{margin-left:auto;display:grid;place-items:center;width:26px;height:26px;border-radius:6px;color:var(--dim)}
-.mu:hover{background:var(--bg2);color:var(--tx)}
+.pill.ic.off{background:var(--bad);border-color:var(--bad);color:#2b0907}
+.mu{margin-left:auto;display:grid;place-items:center;width:26px;height:26px;border-radius:6px;color:var(--dim);flex:none;transition:background .1s,color .1s}
+.mu:hover{background:var(--bg3);color:var(--tx)}
 .mu.off{color:var(--bad)}
 .mu + .mu{margin-left:0}
+.mic-off{display:inline-grid;place-items:center;flex:none;color:var(--bad)}
+.mic-off[hidden]{display:none}
+.role{--rc:var(--r-user);flex:none;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;line-height:1.5;padding:0 6px;border-radius:4px;color:var(--rc);border:1px solid color-mix(in srgb,var(--rc) 55%,transparent);background:color-mix(in srgb,var(--rc) 13%,transparent)}
+.role.owner{--rc:var(--r-owner)}
+.role.admin{--rc:var(--r-admin)}
+.role.bot{--rc:var(--r-bot)}
+.role[hidden]{display:none}
 html[data-theme="light"] #main{background-image:linear-gradient(rgba(0,116,157,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(0,116,157,.035) 1px,transparent 1px);background-size:32px 32px}
-html[data-theme="light"] .modal form,html[data-theme="light"] #ctx{box-shadow:0 18px 48px rgba(16,43,64,.16)}
-.tabs{display:flex;gap:4px;background:var(--bg2);padding:3px;border-radius:8px}
-.tabs button{flex:1;padding:7px;border-radius:6px;color:var(--dim)}
-.tabs .on{background:var(--bg0);color:var(--tx);font-weight:600}
+.tabs{display:flex;gap:4px;background:var(--bg0);border:1px solid var(--line);padding:3px;border-radius:9px}
+.tabs button{flex:1;padding:7px;border-radius:6px;color:var(--dim);font-weight:500;transition:background .1s,color .1s}
+.tabs button:hover{color:var(--tx)}
+.tabs .on{background:var(--bg2);color:var(--tx);font-weight:600;box-shadow:0 0 0 1px var(--line2) inset}
 #err,#serr{color:var(--bad);min-height:1.4em;font-size:14px}
-.modal{position:fixed;inset:0;background:rgba(5,10,16,.7);display:none;place-items:center;z-index:8;padding:16px}
+.modal{position:fixed;inset:0;background:rgba(4,9,14,.72);display:none;place-items:center;z-index:8;padding:16px}
 .modal.on{display:grid}
-.modal form{background:var(--bg1);border:1px solid var(--line);border-radius:12px;padding:22px;width:min(380px,100%);display:grid;gap:14px}
-.modal h2{font-size:22px}
+.modal form{background:var(--bg1);border:1px solid var(--line);border-radius:14px;padding:24px;width:min(400px,100%);display:grid;gap:14px;box-shadow:var(--shadow)}
+.modal h2{font-size:22px;font-weight:700;letter-spacing:-.4px}
 .modal label{display:grid;gap:6px;font-size:14px;color:var(--dim)}
 .modal label.chk{display:flex;align-items:center;gap:8px;color:var(--tx)}
-.modal input[type=checkbox]{width:auto}
+.modal input[type=checkbox]{width:auto;accent-color:var(--acc)}
 .modal input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc)}
 .modal .row{display:flex;gap:8px;justify-content:flex-end;align-items:center}
-.modal .row .go{padding:9px 16px}
+.modal .row .go{padding:9px 18px}
 #so{margin-right:auto}
 .hint{color:var(--dim);font-size:13px}
 #set.guest .acc-only{display:none}
-.av.bot{border-radius:3px;background:none;overflow:hidden}
+.av.bot{border-radius:4px;background:none;overflow:hidden;box-shadow:none}
 .av.bot img{width:100%;height:100%;display:block;image-rendering:pixelated}
-#ctx{position:fixed;z-index:20;min-width:220px;background:var(--bg1);border:1px solid var(--line);border-radius:10px;padding:6px;display:none;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+#ctx{position:fixed;z-index:20;min-width:236px;background:var(--bg1);border:1px solid var(--line2);border-radius:12px;padding:6px;display:none;box-shadow:var(--shadow)}
 #ctx.on{display:block}
-#ctx button{display:block;width:100%;text-align:left;padding:7px 10px;border-radius:6px}
+#ctx button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 10px;border-radius:6px;font-weight:500;transition:background .08s}
 #ctx button:hover,#ctx button:focus-visible{background:var(--bg2)}
 #ctx button.bad{color:var(--bad)}
-#ctx .ctxh{padding:6px 10px;font-weight:600;border-bottom:1px solid var(--line);margin-bottom:4px}
+#ctx .ctxh{display:flex;align-items:center;gap:8px;padding:6px 10px 8px;font-weight:700;border-bottom:1px solid var(--line);margin-bottom:4px}
+#ctx .ctxh .nm{flex:1}
 #ctx .ctxv{display:grid;gap:4px;padding:6px 10px;font-size:13px;color:var(--dim)}
 #ctx .ctxv input{padding:0;border:0;background:none;accent-color:var(--acc)}
-.crown{color:var(--warn);font-size:12px;margin-left:4px}
+#ctx .ctxs{height:1px;background:var(--line);margin:6px 4px}
+#ctx .ctxl{padding:4px 10px 2px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}
+#ctx .rdot{--rc:var(--r-user);width:9px;height:9px;border-radius:50%;background:var(--rc);flex:none}
+#ctx .rdot.owner{--rc:var(--r-owner)}
+#ctx .rdot.admin{--rc:var(--r-admin)}
+#ctx .rdot.bot{--rc:var(--r-bot)}
+#ctx .rname{flex:1}
+#ctx .rtick{color:var(--acc);display:inline-grid}
+#ctx button[aria-checked="true"]{font-weight:700}
 .m.bot .who{color:var(--warn)}
 .mention{color:var(--acc);background:rgba(95,211,179,.14);border-radius:4px;padding:0 3px;font-weight:600}
 html[data-theme="light"] .mention{background:rgba(0,160,189,.12)}
 .mention.me{color:var(--warn);background:rgba(242,193,78,.2)}
 html[data-theme="light"] .mention.me{background:rgba(148,96,0,.12)}
-.m.mentioned{margin-left:-10px;padding:4px 10px;background:rgba(242,193,78,.1);box-shadow:inset 3px 0 0 var(--warn);border-radius:6px}
-.m.mentioned.cont{padding-left:48px}
+.m.mentioned{background:rgba(242,193,78,.1);box-shadow:inset 3px 0 0 var(--warn)}
 .ch.unread{color:var(--tx);font-weight:600}
 .badge{margin-left:auto;min-width:18px;padding:0 6px;border-radius:9px;background:var(--bad);color:#2b0907;font-size:11px;font-weight:700;line-height:18px;text-align:center}
 html[data-theme="light"] .badge{color:#fff}
@@ -103,23 +129,28 @@ html[data-theme="light"] .badge{color:#fff}
 #block.on{display:grid}
 #block h2{font-size:30px;margin-bottom:8px}
 #block p{color:var(--dim)}
-#me{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center}
+#me{padding:10px 12px;border-top:1px solid var(--line);background:var(--bg0);display:flex;gap:8px;align-items:center}
+#mename{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bg2)}
-#main header{padding:14px 20px;border-bottom:1px solid var(--line);font-weight:600}
-#msgs{flex:1;overflow:auto;padding:16px 20px;display:flex;flex-direction:column}
-.m{display:flex;gap:12px;margin-top:14px}
-.m.cont{margin-top:2px;padding-left:38px}
+#main header{padding:0 20px;min-height:56px;display:flex;align-items:center;border-bottom:1px solid var(--line);font-weight:700;letter-spacing:-.2px}
+#msgs{flex:1;overflow:auto;padding:12px 20px 16px;display:flex;flex-direction:column}
+.m{display:flex;gap:12px;margin:12px -10px 0;padding:3px 10px;border-radius:8px}
+.m:hover{background:color-mix(in srgb,var(--tx) 4%,transparent)}
+.m .av{width:36px;height:36px;font-size:15px}
+.m.cont{margin-top:0;padding-top:1px;padding-bottom:1px;padding-left:58px}
 .m.cont .av{display:none}
-.m .who{font-weight:600;margin-right:8px}
-.m time{color:var(--dim);font-size:12px}
-.m p{white-space:pre-wrap;overflow-wrap:anywhere}
+.m .who{font-weight:700;margin-right:8px;letter-spacing:-.1px}
+.m .role{margin-right:8px;vertical-align:1px}
+.m time{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.m p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 .empty{margin:auto;color:var(--dim);text-align:center}
 #send{padding:0 20px 20px}
-#send input{padding:13px 14px}
-#users{width:200px;background:var(--bg1);border-left:1px solid var(--line);padding:14px 10px;flex:none;overflow:auto}
-#users .vm{padding-left:6px;color:var(--tx)}
-@media(max-width:800px){#side{width:160px}#users{display:block;width:150px;padding:10px 6px}}
-@media(max-width:520px){#side{width:128px}#side header{padding:10px 8px;align-items:stretch;flex-direction:column}#users{width:116px;padding:8px 4px}#users .vm{gap:4px;padding:3px 2px;font-size:12px}#users .vm .av{width:18px;height:18px}#users .grp{padding-left:4px}}
+#send input{padding:13px 16px;border-radius:10px;background:var(--bg1)}
+#users{width:230px;background:var(--bg1);border-left:1px solid var(--line);padding:8px 8px 14px;flex:none;overflow:auto}
+#users .vm{padding-left:8px;color:var(--tx);font-weight:500}
+#users .grp{padding-top:14px}
+@media(max-width:800px){#side{width:168px}#users{display:block;width:158px;padding:8px 6px}}
+@media(max-width:520px){#side .role,#users .role{display:none}#side{width:132px}#side header{padding:10px 8px;align-items:stretch;flex-direction:column}#users{width:120px;padding:8px 4px}#users .vm{gap:4px;padding:3px 2px;font-size:12px}#users .vm .av{width:18px;height:18px}#users .grp{padding-left:4px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -142,14 +173,14 @@ html[data-theme="light"] .badge{color:#fff}
   <header><span>Huddle</span><button class="theme-switch" id="theme" type="button" title="Switch to light mode" aria-label="Switch to light mode"><span id="theme-icon"></span><span id="theme-label">Light</span></button></header>
   <div id="chans"></div>
   <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill ic" id="mute"></button> <button class="pill bad" id="leave">Leave</button></span></div></div>
-  <div id="me"><span class="av" id="meav"></span><span id="mename"></span><button class="mu" id="gear" title="Settings" aria-label="Settings"></button></div>
+  <div id="me"><span class="av" id="meav"></span><span id="mename"></span><span class="role" id="merole" hidden></span><span class="mic-off" id="memute" hidden></span><button class="mu" id="gear" title="Settings" aria-label="Settings"></button></div>
 </aside>
 <main id="main">
   <header id="title"></header>
   <div id="msgs"></div>
   <div id="send"><input id="in" maxlength="2000" placeholder="Send a message" autocomplete="off" aria-autocomplete="list" aria-controls="mpop"><div id="mpop" role="listbox" aria-label="Mention suggestions"></div></div>
 </main>
-<aside id="users"><div class="grp" style="padding-top:0">Online</div><div id="ul"></div></aside>
+<aside id="users"><div class="grp" id="uh" style="padding-top:6px">Online</div><div id="ul"></div></aside>
 
 <div class="modal" id="set"><form id="sf">
   <h2>Settings</h2>
@@ -176,19 +207,55 @@ let me = '', myName = '', channel = 'general', room = null, local = null, muted 
 let textCh = [], voiceSt = {};
 const pcs = {}, timers = {};
 const localMuted = new Set(); // other users you have muted (only affects you)
-const ico = p => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ico = (p, s = 18) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const MIC = ico('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>');
 const MIC_OFF = ico('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M3 3l18 18"/>');
 const SPK = ico('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>');
 const SPK_OFF = ico('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/>');
 const SUN = ico('<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>');
 const MOON = ico('<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13z"/>');
+const HASH = ico('<path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/>', 16);
+const SPK_CH = ico('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>', 16);
+const TICK = ico('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 16);
+const MIC_OFF_S = ico('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M3 3l18 18"/>', 15);
 function setMuteIcon() {
   const b = $('#mute');
   b.innerHTML = muted ? MIC_OFF : MIC;
   b.classList.toggle('off', muted);
   const l = muted ? 'Unmute microphone' : 'Mute microphone';
   b.title = l; b.setAttribute('aria-label', l);
+  renderMeStatus();
+}
+
+/* ---------- roles ---------- */
+const ROLES = ['owner', 'admin', 'user', 'bot'];
+const ROLE_NAME = { owner: 'Owner', admin: 'Admin', user: 'User', bot: 'Bot' };
+const ROLE_RANK = { owner: 0, admin: 1, user: 2, bot: 3 };
+let myRole = 'user';
+// A small badge for Owner / Admin / Bot. Regular users get no badge.
+function roleBadge(role) {
+  if (!role || role === 'user' || !ROLE_NAME[role]) return null;
+  return Object.assign(document.createElement('span'), { className: 'role ' + role, textContent: ROLE_NAME[role] });
+}
+// The roles I'm allowed to give this person. The server checks this again, so this only decides what the menu shows.
+function assignable(target) {
+  if (!target || target.id === me) return [];
+  if (myRole === 'owner') return ROLES;
+  if (myRole === 'admin' && ['user', 'bot'].includes(target.role)) return ['user', 'bot'];
+  return [];
+}
+// A microphone-off icon shown next to someone who has muted themselves.
+function micOffIcon(who) {
+  const s = document.createElement('span');
+  s.className = 'mic-off'; s.innerHTML = MIC_OFF_S;
+  s.title = who + ' is muted'; s.setAttribute('role', 'img'); s.setAttribute('aria-label', who + ' is muted');
+  return s;
+}
+function renderMeStatus() {
+  const r = $('#merole'), b = roleBadge(myRole);
+  r.hidden = !b; if (b) { r.className = b.className; r.textContent = b.textContent; }
+  const m = $('#memute'); m.innerHTML = MIC_OFF_S;
+  m.hidden = !(room && muted); m.title = 'Your microphone is muted'; m.setAttribute('aria-label', 'Your microphone is muted');
 }
 function toggleUser(id) {
   localMuted.has(id) ? localMuted.delete(id) : localMuted.add(id);
@@ -313,6 +380,8 @@ document.addEventListener('visibilitychange', back); addEventListener('focus', b
 
 const hueOf = n => [...n].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 360;
 const color = (n, h) => `hsl(${h ?? hueOf(n)} 60% 70%)`;
+// Names are text on the page background, so they follow the theme's lightness (--nl): pastel on dark, deeper on light.
+const nameColor = (n, h) => `hsl(${h ?? hueOf(n)} 60% var(--nl))`;
 const JENNY = (() => {
   // 16x16 Minecraft-style Jenny portrait: blonde hair, warm skin and teal outfit.
   const pal = {
@@ -404,8 +473,10 @@ function setMe(name, hue) {
 socket.on('init', d => {
   me = d.id; textCh = d.text; voiceSt = d.voice; account = d.account;
   $('#login')?.remove(); // already gone after a reconnect
-  prevOnline = null; vSeen = null; isAdmin = false; banList = []; unread = {}; mentions = {};
+  prevOnline = null; vSeen = null; banList = []; unread = {}; mentions = {};
+  myRole = d.role || 'user'; isAdmin = !!d.admin;
   setMe(d.name, d.hue);
+  renderMeStatus();
   renderChans(); openChannel('general');
   // Ask for a fresh snapshot after initialization, so the Online panel is populated
   // even if the initial broadcast happened before this client finished joining.
@@ -417,25 +488,28 @@ socket.on('profile', p => setMe(p.name, p.hue));
 function renderChans() {
   const box = $('#chans'); box.innerHTML = '';
   const g = t => { const d = document.createElement('div'); d.className = 'grp'; d.textContent = t; box.append(d); };
-  g('Text channels');
-  textCh.forEach(c => {
+  const chBtn = (svg, label, on, fn, c) => {
     const b = document.createElement('button');
-    b.className = 'ch' + (c === channel ? ' on' : '') + (unread[c] ? ' unread' : ''); b.textContent = '# ' + c;
-    if (mentions[c]) {
+    b.className = 'ch' + (on ? ' on' : '') + (c && unread[c] ? ' unread' : '');
+    b.append(Object.assign(document.createElement('span'), { className: 'chi', innerHTML: svg }), Object.assign(document.createElement('span'), { className: 'nm', textContent: label }));
+    if (c && mentions[c]) {
       b.append(Object.assign(document.createElement('span'), { className: 'badge', textContent: mentions[c] > 99 ? '99+' : String(mentions[c]) }));
       b.setAttribute('aria-label', `${c}, ${mentions[c]} unread mention${mentions[c] > 1 ? 's' : ''}`);
     }
-    b.onclick = () => openChannel(c); box.append(b);
-  });
+    b.onclick = fn; box.append(b);
+  };
+  g('Text channels');
+  textCh.forEach(c => chBtn(HASH, c, c === channel, () => openChannel(c), c));
   g('Voice channels');
   Object.entries(voiceSt).forEach(([r, members]) => {
-    const b = document.createElement('button');
-    b.className = 'ch' + (r === room ? ' on' : ''); b.textContent = '🔊 ' + r;
-    b.onclick = () => joinVoice(r); box.append(b);
+    chBtn(SPK_CH, r, r === room, () => joinVoice(r));
     members.forEach(m => {
       const d = document.createElement('div'); d.className = 'vm'; d.dataset.uid = m.id; d.dataset.who = m.id; d.dataset.wname = m.name;
       bindUserContextMenu(d, m.id, m.name);
-      d.append(avatar(m.name, m.bot, m.hue), m.name);
+      d.append(avatar(m.name, m.bot, m.hue), Object.assign(document.createElement('span'), { className: 'nm', textContent: m.name }));
+      const badge = m.bot ? roleBadge('bot') : roleBadge(m.role);
+      if (badge) d.append(badge);
+      if (m.muted) d.append(micOffIcon(m.name));
       if (m.id !== me && !m.bot && r === room) {
         const off = localMuted.has(m.id);
         const u = document.createElement('button');
@@ -449,7 +523,7 @@ function renderChans() {
     });
   });
 }
-socket.on('voice', s => { trackVoice(s); voiceSt = s; renderChans(); });
+socket.on('voice', s => { trackVoice(s); voiceSt = s; renderChans(); renderOnline(); });
 socket.on('online', l => { trackOnline(l); onlineList = l; renderOnline(); });
 
 /* ---------- text chat ---------- */
@@ -465,9 +539,11 @@ function addMsg(m) {
   if (!cont) {
     const h = document.createElement('div');
     const w = Object.assign(document.createElement('span'), { className: 'who', textContent: m.name });
-    if (!m.bot) w.style.color = color(m.name, m.hue);
+    if (!m.bot) w.style.color = nameColor(m.name, m.hue);
     const t = Object.assign(document.createElement('time'), { textContent: new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
-    h.append(w, t); body.append(h);
+    // Use the person's current role if they're online, otherwise the role they had when they posted.
+    const badge = m.id === 'sys' ? null : roleBadge(m.bot ? 'bot' : (onlineList.find(u => u.id === m.id)?.role || m.role));
+    h.append(w); if (badge) h.append(badge); h.append(t); body.append(h);
   }
   const para = document.createElement('p'); renderBody(para, m.body); body.append(para);
   d.append(avatar(m.name, m.bot, m.hue), body); box.append(d); last = m;
@@ -636,14 +712,15 @@ function leaveVoice(silent) {
   Object.keys(pcs).forEach(drop); stopMusic();
   clearInterval(timers[me]); speaking(me, false);
   local?.getTracks().forEach(t => t.stop()); local = null;
-  socket.emit('voice:leave'); room = null;
-  $('#vp').classList.remove('on'); renderChans(); vSeen = null;
+  socket.emit('voice:leave'); room = null; muted = false;
+  $('#vp').classList.remove('on'); renderMeStatus(); renderChans(); vSeen = null;
   if (!silent) playSound('vleave');
 }
 $('#leave').onclick = () => leaveVoice();
 $('#mute').onclick = () => {
   muted = !muted;
   local.getAudioTracks().forEach(t => t.enabled = !muted);
+  socket.emit('voice:mute', muted); // lets everyone see the muted-mic icon next to you
   setMuteIcon(); playSound(muted ? 'mute' : 'unmute');
 };
 /* ---------- music bot (everyone in the channel plays the same track, in sync) ---------- */
@@ -704,10 +781,15 @@ function iconBtn(svg, label, fn) {
 }
 function renderOnline() {
   const ul = $('#ul'); ul.innerHTML = '';
-  onlineList.forEach(u => {
+  $('#uh').textContent = 'Online — ' + onlineList.length;
+  const muteOf = id => Object.values(voiceSt).some(ms => ms.some(m => m.id === id && m.muted));
+  // Owners first, then admins, users and bots; alphabetical within a role.
+  [...onlineList].sort((a, b) => (ROLE_RANK[a.role] ?? 2) - (ROLE_RANK[b.role] ?? 2) || a.name.localeCompare(b.name)).forEach(u => {
     const d = document.createElement('div'); d.className = 'vm';
-    d.dataset.who = u.id; d.dataset.wname = u.name; bindUserContextMenu(d, u.id, u.name); d.append(avatar(u.name, false, u.hue), u.name);
-    if (u.admin) d.append(Object.assign(document.createElement('span'), { className: 'crown', textContent: '♛', title: 'Admin' }));
+    d.dataset.who = u.id; d.dataset.wname = u.name; bindUserContextMenu(d, u.id, u.name);
+    d.append(avatar(u.name, false, u.hue), Object.assign(document.createElement('span'), { className: 'nm', textContent: u.name }));
+    const badge = roleBadge(u.role); if (badge) d.append(badge);
+    if (muteOf(u.id)) d.append(micOffIcon(u.name));
     if (isAdmin && u.id !== me && !u.admin) {
       d.append(
         iconBtn(KICK, 'Kick ' + u.name, () => confirm('Kick ' + u.name + '?') && socket.emit('kick', u.id)),
@@ -726,7 +808,8 @@ function renderOnline() {
   }
 }
 const sys = body => addMsg({ id: 'sys', name: 'System', body, ts: Date.now(), bot: true });
-socket.on('admin', () => { isAdmin = true; sys('You are now an admin. Kick and ban buttons appear next to users.'); renderOnline(); });
+// The server sends this when my role changes (right-click menu or the /admin password).
+socket.on('perms', p => { myRole = p.role; isAdmin = !!p.admin; if (!isAdmin) banList = []; renderMeStatus(); renderOnline(); });
 socket.on('bans', l => { banList = l; renderOnline(); });
 socket.on('notice', sys);
 function block(title, msg, again) {
@@ -798,7 +881,25 @@ function openMenu(id, name, x, y) {
     w.append(t, r); ctx.append(w);
   };
   const note = text => { const n = document.createElement('div'); n.className = 'ctxv'; n.textContent = text; ctx.append(n); };
-  const h = document.createElement('div'); h.className = 'ctxh'; h.textContent = name; ctx.append(h);
+  const sep = () => ctx.append(Object.assign(document.createElement('div'), { className: 'ctxs' }));
+  const label = text => ctx.append(Object.assign(document.createElement('div'), { className: 'ctxl', textContent: text }));
+  const roleItem = (r, current, targetId) => {
+    const b = document.createElement('button');
+    b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', current ? 'true' : 'false');
+    b.append(
+      Object.assign(document.createElement('span'), { className: 'rdot ' + r }),
+      Object.assign(document.createElement('span'), { className: 'rname', textContent: ROLE_NAME[r] })
+    );
+    if (current) b.append(Object.assign(document.createElement('span'), { className: 'rtick', innerHTML: TICK }));
+    b.onclick = () => { closeMenu(); if (!current) socket.emit('set-role', { id: targetId, role: r }); };
+    ctx.append(b);
+  };
+  const tgt = onlineList.find(u => u.id === id);
+  const h = document.createElement('div'); h.className = 'ctxh';
+  h.append(Object.assign(document.createElement('span'), { className: 'nm', textContent: name }));
+  const hb = (id === 'bot' || id === 'ai-bot') ? roleBadge('bot') : roleBadge(tgt?.role);
+  if (hb) h.append(hb);
+  ctx.append(h);
   const cmd = c => socket.emit('message', { channel, body: c });
   const a = document.getElementById('a-' + id);
   if (id === 'bot') {
@@ -817,8 +918,15 @@ function openMenu(id, name, x, y) {
     } else note('Join their voice channel to change their volume.');
     item('Mention', () => insertMention(name));
     item('Copy name', () => navigator.clipboard && navigator.clipboard.writeText(name));
-    const t = onlineList.find(u => u.id === id);
+    const t = tgt;
+    const opts = assignable(t);
+    if (opts.length) {
+      sep(); label('Role');
+      ROLES.filter(r => opts.includes(r)).forEach(r => roleItem(r, t.role === r, id));
+      if (t.guest) note('Guests keep their role until they leave.');
+    }
     if (isAdmin && t && !t.admin) {
+      if (opts.length) sep();
       item('Kick', () => confirm('Kick ' + name + '?') && socket.emit('kick', id), 'bad');
       item('Ban', () => confirm('Ban ' + name + '? They will be blocked by IP address.') && socket.emit('ban', id), 'bad');
     }
