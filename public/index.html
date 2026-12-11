@@ -42,6 +42,14 @@ input{background:var(--bg2);border:1px solid var(--line);border-radius:8px;paddi
 .mu{margin-left:auto;display:grid;place-items:center;width:26px;height:26px;border-radius:6px;color:var(--dim)}
 .mu:hover{background:var(--bg2);color:var(--tx)}
 .mu.off{color:var(--bad)}
+.mu + .mu{margin-left:0}
+.crown{color:var(--warn);font-size:12px;margin-left:4px}
+.m.bot .who{color:var(--warn)}
+#vol{width:110px;padding:0;border:0;background:none;accent-color:var(--acc)}
+#block{position:fixed;inset:0;background:var(--bg0);display:none;place-items:center;text-align:center;z-index:10;padding:20px}
+#block.on{display:grid}
+#block h2{font-size:30px;margin-bottom:8px}
+#block p{color:var(--dim)}
 #me{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center}
 #main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bg2)}
 #main header{padding:14px 20px;border-bottom:1px solid var(--line);font-weight:600}
@@ -62,6 +70,8 @@ input{background:var(--bg2);border:1px solid var(--line);border-radius:8px;paddi
 </style>
 </head>
 <body>
+<div id="block"><div><h2 id="bt"></h2><p id="bm"></p><button class="go" id="rj" style="margin-top:16px;padding:11px 22px">Rejoin</button></div></div>
+<div style="position:fixed;left:-9999px;top:0"><div id="yt"></div></div>
 <div id="login">
   <form id="lf">
     <h1>Huddle</h1>
@@ -74,7 +84,7 @@ input{background:var(--bg2);border:1px solid var(--line);border-radius:8px;paddi
 <aside id="side">
   <header>Huddle</header>
   <div id="chans"></div>
-  <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill ic" id="mute"></button> <button class="pill bad" id="leave">Leave</button></span></div></div>
+  <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill ic" id="mute"></button> <button class="pill bad" id="leave">Leave</button></span></div><div><span>Music volume</span><input id="vol" type="range" min="0" max="100" value="60" aria-label="Music volume"></div></div>
   <div id="me"><span class="av" id="meav"></span><span id="mename"></span></div>
 </aside>
 <main id="main">
@@ -113,9 +123,9 @@ function toggleUser(id) {
 const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 
 const color = n => `hsl(${[...n].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 360} 60% 70%)`;
-function avatar(name) {
+function avatar(name, bot) {
   const s = document.createElement('span');
-  s.className = 'av'; s.textContent = name[0].toUpperCase(); s.style.background = color(name);
+  s.className = 'av'; s.textContent = bot ? '♪' : name[0].toUpperCase(); s.style.background = bot ? 'var(--warn)' : color(name);
   return s;
 }
 
@@ -149,8 +159,8 @@ function renderChans() {
     b.onclick = () => joinVoice(r); box.append(b);
     members.forEach(m => {
       const d = document.createElement('div'); d.className = 'vm'; d.dataset.uid = m.id;
-      d.append(avatar(m.name), m.name);
-      if (m.id !== me && r === room) {
+      d.append(avatar(m.name, m.bot), m.name);
+      if (m.id !== me && !m.bot && r === room) {
         const off = localMuted.has(m.id);
         const u = document.createElement('button');
         u.className = 'mu' + (off ? ' off' : ''); u.innerHTML = off ? SPK_OFF : SPK;
@@ -164,27 +174,24 @@ function renderChans() {
   });
 }
 socket.on('voice', s => { voiceSt = s; renderChans(); });
-socket.on('online', list => {
-  const ul = $('#ul'); ul.innerHTML = '';
-  list.forEach(u => { const d = document.createElement('div'); d.className = 'vm'; d.append(avatar(u.name), u.name); ul.append(d); });
-});
+socket.on('online', l => { onlineList = l; renderOnline(); });
 
 /* ---------- text chat ---------- */
 let last = null;
 function addMsg(m) {
   const box = $('#msgs'); box.querySelector('.empty')?.remove();
   const cont = last && last.id === m.id && m.ts - last.ts < 300000;
-  const d = document.createElement('div'); d.className = 'm' + (cont ? ' cont' : '');
+  const d = document.createElement('div'); d.className = 'm' + (cont ? ' cont' : '') + (m.bot ? ' bot' : '');
   const body = document.createElement('div');
   if (!cont) {
     const h = document.createElement('div');
     const w = Object.assign(document.createElement('span'), { className: 'who', textContent: m.name });
-    w.style.color = color(m.name);
+    if (!m.bot) w.style.color = color(m.name);
     const t = Object.assign(document.createElement('time'), { textContent: new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
     h.append(w, t); body.append(h);
   }
   body.append(Object.assign(document.createElement('p'), { textContent: m.body }));
-  d.append(avatar(m.name), body); box.append(d); last = m;
+  d.append(avatar(m.name, m.bot), body); box.append(d); last = m;
   box.scrollTop = box.scrollHeight;
 }
 function openChannel(c) {
@@ -266,7 +273,7 @@ async function joinVoice(r) {
   renderChans();
 }
 function leaveVoice() {
-  Object.keys(pcs).forEach(drop);
+  Object.keys(pcs).forEach(drop); stopMusic();
   clearInterval(timers[me]); speaking(me, false);
   local?.getTracks().forEach(t => t.stop()); local = null;
   socket.emit('voice:leave'); room = null;
@@ -278,6 +285,98 @@ $('#mute').onclick = () => {
   local.getAudioTracks().forEach(t => t.enabled = !muted);
   setMuteIcon();
 };
+/* ---------- music bot (everyone in the channel plays the same track, in sync) ---------- */
+const mp = new Audio(); let vol = 0.6, cur = null, yt = null; mp.volume = vol;
+mp.onended = () => cur && socket.emit('music:ended', { id: cur.id });
+mp.onerror = () => cur && socket.emit('music:ended', { id: cur.id, err: true });
+$('#vol').oninput = e => { vol = e.target.value / 100; mp.volume = vol; yt && yt.setVolume && yt.setVolume(vol * 100); };
+function ytLoad(cb) {
+  if (window.YT && YT.Player) return cb();
+  window.onYouTubeIframeAPIReady = cb;
+  if (!document.getElementById('ytapi')) document.head.append(Object.assign(document.createElement('script'), { id: 'ytapi', src: 'https://www.youtube.com/iframe_api' }));
+}
+function stopMusic() { cur = null; mp.pause(); try { yt && yt.stopVideo && yt.stopVideo(); } catch {} }
+function startTrack(t, pos, paused) {
+  if (t.kind === 'audio') {
+    mp.src = t.url;
+    mp.onloadedmetadata = () => { if (pos > 2 && isFinite(mp.duration)) try { mp.currentTime = pos; } catch {} };
+    if (!paused) mp.play().catch(() => {});
+    return;
+  }
+  ytLoad(() => {
+    if (!cur || cur.id !== t.id) return;
+    const o = { videoId: t.vid, startSeconds: Math.floor(pos) };
+    if (yt) { if (yt.loadVideoById) paused ? yt.cueVideoById(o) : yt.loadVideoById(o); return; }
+    yt = new YT.Player('yt', {
+      width: 200, height: 200, videoId: t.vid,
+      playerVars: { autoplay: paused ? 0 : 1, start: Math.floor(pos), playsinline: 1 },
+      events: {
+        onReady: e => e.target.setVolume(vol * 100),
+        onStateChange: e => { if (e.data === 0 && cur) socket.emit('music:ended', { id: cur.id }); },
+        onError: () => cur && socket.emit('music:ended', { id: cur.id, err: true })
+      }
+    });
+  });
+}
+function setPause(p) {
+  if (!cur) return;
+  if (cur.kind === 'audio') p ? mp.pause() : mp.play().catch(() => {});
+  else if (yt && yt.playVideo) p ? yt.pauseVideo() : yt.playVideo();
+}
+socket.on('music', s => {
+  if (!room) return;
+  const t = s.track;
+  if (!t) return stopMusic();
+  if (!cur || cur.id !== t.id) { stopMusic(); cur = t; startTrack(t, s.pos, s.paused); }
+  else setPause(s.paused);
+});
+
+/* ---------- admin: kick / ban ---------- */
+let isAdmin = false, onlineList = [], banList = [];
+const KICK = ico('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>');
+const BAN = ico('<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>');
+const UNDO = ico('<path d="M3 7v6h6M3 13a9 9 0 1 0 3-7"/>');
+function iconBtn(svg, label, fn) {
+  const b = document.createElement('button');
+  b.className = 'mu'; b.innerHTML = svg; b.title = label; b.setAttribute('aria-label', label); b.onclick = fn;
+  return b;
+}
+function renderOnline() {
+  const ul = $('#ul'); ul.innerHTML = '';
+  onlineList.forEach(u => {
+    const d = document.createElement('div'); d.className = 'vm';
+    d.append(avatar(u.name), u.name);
+    if (u.admin) d.append(Object.assign(document.createElement('span'), { className: 'crown', textContent: '♛', title: 'Admin' }));
+    if (isAdmin && u.id !== me && !u.admin) {
+      d.append(
+        iconBtn(KICK, 'Kick ' + u.name, () => confirm('Kick ' + u.name + '?') && socket.emit('kick', u.id)),
+        iconBtn(BAN, 'Ban ' + u.name, () => confirm('Ban ' + u.name + '? They will be blocked by IP address.') && socket.emit('ban', u.id))
+      );
+    }
+    ul.append(d);
+  });
+  if (isAdmin && banList.length) {
+    const g = document.createElement('div'); g.className = 'grp'; g.textContent = 'Banned'; ul.append(g);
+    banList.forEach(b => {
+      const d = document.createElement('div'); d.className = 'vm';
+      d.append(b.name, iconBtn(UNDO, 'Unban ' + b.name, () => socket.emit('unban', b.id)));
+      ul.append(d);
+    });
+  }
+}
+const sys = body => addMsg({ id: 'sys', name: 'System', body, ts: Date.now(), bot: true });
+socket.on('admin', () => { isAdmin = true; sys('You are now an admin. Kick and ban buttons appear next to users.'); renderOnline(); });
+socket.on('bans', l => { banList = l; renderOnline(); });
+socket.on('notice', sys);
+function block(title, msg, again) {
+  $('#bt').textContent = title; $('#bm').textContent = msg;
+  $('#rj').style.display = again ? '' : 'none'; $('#block').classList.add('on');
+}
+socket.on('kicked', () => block('You were kicked', 'An admin removed you from the server. You can rejoin.', true));
+socket.on('banned', () => block('You were banned', 'An admin has banned you from this server.', false));
+socket.on('connect_error', e => { if (e.message === 'banned') block('You are banned', 'You can no longer join this server.', false); });
+$('#rj').onclick = () => location.reload();
+
 socket.on('disconnect', () => { if (room) leaveVoice(); });
 </script>
 </body>
