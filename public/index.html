@@ -10,12 +10,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>
 try {
-  if (localStorage.getItem('huddle-theme') === 'light') document.documentElement.dataset.theme = 'light';
+  const saved = localStorage.getItem('huddle-theme'), theme = saved === 'dark' ? 'midnight' : saved;
+  if (theme) document.documentElement.dataset.theme = theme;
 } catch {}
 </script>
 <style>
 :root{--bg0:#0d1721;--bg1:#132030;--bg2:#192a3b;--bg3:#213447;--line:#243548;--line2:#30465c;--tx:#eaf1f8;--dim:#8ba2b8;--acc:#5fd3b3;--warn:#f2c14e;--bad:#ef6f6c;--r-owner:#f2c14e;--r-admin:#ef7d78;--r-user:#8ba2b8;--r-bot:#9aa5ff;--nl:70%;--radius:8px;--shadow:0 0 0 1px rgba(255,255,255,.03) inset,0 10px 30px rgba(0,0,0,.42)}
-html[data-theme="light"]{--bg0:#edf4f9;--bg1:#f8fbfe;--bg2:#e5eff6;--bg3:#d8e6f0;--line:#c5d7e4;--line2:#adc3d4;--tx:#102b40;--dim:#557187;--acc:#00a0bd;--warn:#946000;--bad:#c63d50;--r-owner:#946000;--r-admin:#c63d50;--r-user:#557187;--r-bot:#4a4fd0;--nl:34%;--shadow:0 10px 30px rgba(16,43,64,.16)}
 *{box-sizing:border-box;margin:0;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 html,body{height:100%}
 body{font:15px/1.45 'Bricolage Grotesque',system-ui,sans-serif;background:var(--bg0);color:var(--tx);display:flex;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
@@ -36,7 +36,7 @@ input::placeholder{color:var(--dim);opacity:.8}
 .go:active{transform:translateY(1px)}
 #side{width:252px;background:var(--bg1);border-right:1px solid var(--line);display:flex;flex-direction:column;flex:none}
 #side header{padding:0 16px;min-height:56px;font-weight:800;font-size:21px;letter-spacing:-.7px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}
-.theme-switch{display:flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--line);border-radius:7px;color:var(--tx);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;flex:none;transition:background .12s,border-color .12s}
+.theme-switch{display:flex;align-items:center;gap:5px;padding:0 7px;border:1px solid var(--line);border-radius:10px;color:var(--tx);flex:none;transition:background .12s,border-color .12s}
 .theme-switch:hover{background:var(--bg2);border-color:var(--line2)}
 #chans{flex:1;overflow:auto;padding:6px 8px 10px}
 .grp{color:var(--dim);font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;padding:14px 10px 6px}
@@ -53,7 +53,7 @@ input::placeholder{color:var(--dim);opacity:.8}
 .talk .av{box-shadow:0 0 0 2px var(--bg1),0 0 0 4px var(--acc)}
 #vp{display:none;padding:10px 12px;border-top:1px solid var(--line);background:var(--bg0)}
 #vp.on{display:block}
-#vp b{color:var(--acc);font-size:13px;font-weight:700}
+#vp b{color:var(--link);font-size:13px;font-weight:700}
 #vp div{display:flex;gap:6px;margin-top:6px;justify-content:space-between;align-items:center}
 #vp span{color:var(--dim);font-size:13px}
 .pill{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-size:13px;font-weight:500;transition:background .1s,border-color .1s}
@@ -110,10 +110,10 @@ html[data-theme="light"] #main{background-image:linear-gradient(rgba(0,116,157,.
 #ctx .rdot.admin{--rc:var(--r-admin)}
 #ctx .rdot.bot{--rc:var(--r-bot)}
 #ctx .rname{flex:1}
-#ctx .rtick{color:var(--acc);display:inline-grid}
+#ctx .rtick{color:var(--link);display:inline-grid}
 #ctx button[aria-checked="true"]{font-weight:700}
 .m.bot .who{color:var(--warn)}
-.mention{color:var(--acc);background:rgba(95,211,179,.14);border-radius:4px;padding:0 3px;font-weight:600}
+.mention{color:var(--link);background:rgba(95,211,179,.14);border-radius:4px;padding:0 3px;font-weight:600}
 html[data-theme="light"] .mention{background:rgba(0,160,189,.12)}
 .mention.me{color:var(--warn);background:rgba(242,193,78,.2)}
 html[data-theme="light"] .mention.me{background:rgba(148,96,0,.12)}
@@ -159,7 +159,7 @@ html[data-theme="light"] .badge{color:#fff}
 #main{position:relative}
 #main.drop::after{content:'Drop a picture to send it';position:absolute;inset:8px;z-index:7;display:grid;place-items:center;border:2px dashed var(--acc);border-radius:14px;background:color-mix(in srgb,var(--bg0) 80%,transparent);font-weight:700;font-size:20px;pointer-events:none}
 .m{position:relative}
-.m a,.m .lnk{color:var(--acc);text-decoration:underline;text-underline-offset:2px}
+.m a,.m .lnk{color:var(--link);text-decoration:underline;text-underline-offset:2px}
 .m .lnk{font:inherit;padding:0}
 .m p.act{font-style:italic;color:var(--dim)}
 .att{display:block;max-width:min(360px,100%);max-height:320px;width:auto;height:auto;border-radius:10px;margin-top:4px;cursor:zoom-in;background:var(--bg1)}
@@ -201,10 +201,10 @@ html[data-theme="light"] .badge{color:#fff}
 .pill[hidden]{display:none}
 .pill.ic.on{background:var(--acc);border-color:var(--acc);color:#06241c}
 #vp div{flex-wrap:wrap}#vp div>span:first-child{flex:1 0 100%}#vp div>span:last-child{display:flex;gap:6px;flex-wrap:wrap}
-.lst{display:inline-grid;color:var(--acc);flex:none}
+.lst{display:inline-grid;color:var(--link);flex:none}
 select{background:var(--bg0);border:1px solid var(--line);border-radius:var(--radius);padding:11px 13px;width:100%}
 .say{display:grid;place-items:center;width:26px;height:26px;border-radius:6px;color:var(--dim);transition:background .1s,color .1s}
-.say:hover{background:var(--bg3);color:var(--tx)}.say.on{color:var(--acc)}
+.say:hover{background:var(--bg3);color:var(--tx)}.say.on{color:var(--link)}
 .tb:has(.say.on){opacity:1}
 
 /* ---------- polish pass: depth, spacing and type ---------- */
@@ -342,7 +342,7 @@ html[data-theme="light"] body{background:radial-gradient(900px 520px at 8% -12%,
 </div>
 
 <aside id="side">
-  <header><span>Huddle</span><button class="theme-switch" id="theme" type="button" title="Switch to light mode" aria-label="Switch to light mode"><span id="theme-icon"></span><span id="theme-label">Light</span></button></header>
+  <header><span>Huddle</span><button class="theme-switch" id="theme" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="listbox" aria-expanded="false"><span class="tsw" id="tsw" aria-hidden="true"></span><span class="chev" aria-hidden="true"></span></button><div id="themepop" role="listbox" aria-label="Theme"></div></header>
   <div id="chans"></div>
   <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill ic" id="mute"></button> <button class="pill ic" id="lsbtn" title="Let Jenny listen" aria-label="Let Jenny listen" aria-pressed="false"></button> <button class="pill ic" id="sbbtn" title="Soundboard" aria-label="Soundboard"></button> <button class="pill" id="ytbtn" title="Show or hide the video" aria-label="Show or hide the video" aria-pressed="false" hidden>Video</button> <button class="pill bad" id="leave">Leave</button></span></div></div>
   <div id="me"><span class="av" id="meav"></span><span id="mename"></span><span class="role" id="merole" hidden></span><span class="mic-off" id="memute" hidden></span><button class="mu" id="gear" title="Settings" aria-label="Settings"></button></div>
@@ -413,8 +413,6 @@ const MIC = ico('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a
 const MIC_OFF = ico('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M3 3l18 18"/>');
 const SPK = ico('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>');
 const SPK_OFF = ico('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/>');
-const SUN = ico('<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>');
-const MOON = ico('<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13z"/>');
 const HASH = ico('<path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/>', 16);
 const SPK_CH = ico('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>', 16);
 const TICK = ico('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 16);
@@ -1204,17 +1202,55 @@ $('#rj').onclick = () => location.reload();
 
 /* ---------- settings ---------- */
 function setVol(v) { vol = v / 100; mp.volume = vol; yt && yt.setVolume && yt.setVolume(vol * 100); }
-function setTheme(theme) {
-  const light = theme === 'light';
-  document.documentElement.dataset.theme = light ? 'light' : 'dark';
-  const button = $('#theme'), label = light ? 'Switch to dark mode' : 'Switch to light mode';
-  $('#theme-icon').innerHTML = light ? MOON : SUN;
-  $('#theme-label').textContent = light ? 'Dark' : 'Light';
-  button.title = label; button.setAttribute('aria-label', label);
-  try { localStorage.setItem('huddle-theme', light ? 'light' : 'dark'); } catch {}
+const THEMES = [
+  { id: 'midnight', name: 'Midnight' },
+  { id: 'forest', name: 'Forest' },
+  { id: 'ocean', name: 'Ocean' },
+  { id: 'dusk', name: 'Dusk' },
+  { id: 'ember', name: 'Ember' },
+  { id: 'lavender', name: 'Lavender' },
+  { id: 'light', name: 'Daylight' },
+];
+function setTheme(id, save = true) {
+  const t = THEMES.find(x => x.id === id) || THEMES[0];
+  document.documentElement.dataset.theme = t.id;
+  $('#theme').title = 'Theme: ' + t.name; $('#theme').setAttribute('aria-label', 'Theme: ' + t.name + '. Change theme');
+  document.querySelectorAll('#themepop button').forEach(b => {
+    const on = b.dataset.t === t.id;
+    b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;   // one tab stop; arrow keys move
+  });
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg0').trim();
+  if (save) try { localStorage.setItem('huddle-theme', t.id); } catch {}
 }
-setTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
-$('#theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+function openThemes(open) {
+  $('#themepop').classList.toggle('on', open);
+  $('#theme').setAttribute('aria-expanded', String(open));
+  if (open) (document.querySelector('#themepop [aria-selected="true"]') || $('#themepop button'))?.focus();
+}
+{
+  const pop = $('#themepop');
+  THEMES.forEach(t => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.t = t.id; b.setAttribute('role', 'option');
+    const dots = document.createElement('span'); dots.className = 'dots'; dots.dataset.theme = t.id;
+    ['var(--bg0)', 'var(--bg2)', 'var(--acc)'].forEach(c => { const i = document.createElement('i'); i.style.background = c; dots.append(i); });
+    const tick = document.createElement('span'); tick.className = 'tick'; tick.textContent = '✓'; tick.setAttribute('aria-hidden', 'true');
+    b.append(dots, Object.assign(document.createElement('span'), { className: 'tn', textContent: t.name }), tick);
+    b.onclick = () => { setTheme(t.id); openThemes(false); $('#theme').focus(); };
+    pop.append(b);
+  });
+  $('#theme').onclick = e => { e.stopPropagation(); openThemes(!pop.classList.contains('on')); };
+  pop.addEventListener('focusout', e => { if (e.relatedTarget !== $('#theme') && !pop.contains(e.relatedTarget)) openThemes(false); });
+  pop.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.stopPropagation(); openThemes(false); $('#theme').focus(); return; }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const list = [...pop.querySelectorAll('button')], i = list.indexOf(document.activeElement);
+    list[(i + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length].focus();
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('#themepop,#theme')) openThemes(false); });
+}
+setTheme(document.documentElement.dataset.theme || 'midnight');
 $('#gear').innerHTML = ico('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>');
 // Keyboard users stay inside the settings window, and get focus back when it closes.
 let setReturnFocus = null;
