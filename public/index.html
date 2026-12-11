@@ -4,15 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Huddle</title>
+<meta name="description" content="Huddle is a small group chat with voice channels, pictures, GIFs, polls and a music bot.">
+<meta name="theme-color" content="#0a0f16">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>
 try {
-  if (localStorage.getItem('huddle-theme') === 'light') document.documentElement.dataset.theme = 'light';
+  const saved = localStorage.getItem('huddle-theme'), theme = saved === 'dark' ? 'midnight' : saved;
+  if (theme) document.documentElement.dataset.theme = theme;
 } catch {}
 </script>
 <style>
 :root{--bg0:#0d1721;--bg1:#132030;--bg2:#192a3b;--bg3:#213447;--line:#243548;--line2:#30465c;--tx:#eaf1f8;--dim:#8ba2b8;--acc:#5fd3b3;--warn:#f2c14e;--bad:#ef6f6c;--r-owner:#f2c14e;--r-admin:#ef7d78;--r-user:#8ba2b8;--r-bot:#9aa5ff;--nl:70%;--radius:8px;--shadow:0 0 0 1px rgba(255,255,255,.03) inset,0 10px 30px rgba(0,0,0,.42)}
-html[data-theme="light"]{--bg0:#edf4f9;--bg1:#f8fbfe;--bg2:#e5eff6;--bg3:#d8e6f0;--line:#c5d7e4;--line2:#adc3d4;--tx:#102b40;--dim:#557187;--acc:#00a0bd;--warn:#946000;--bad:#c63d50;--r-owner:#946000;--r-admin:#c63d50;--r-user:#557187;--r-bot:#4a4fd0;--nl:34%;--shadow:0 10px 30px rgba(16,43,64,.16)}
 *{box-sizing:border-box;margin:0;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 html,body{height:100%}
 body{font:15px/1.45 'Bricolage Grotesque',system-ui,sans-serif;background:var(--bg0);color:var(--tx);display:flex;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
@@ -33,7 +36,7 @@ input::placeholder{color:var(--dim);opacity:.8}
 .go:active{transform:translateY(1px)}
 #side{width:252px;background:var(--bg1);border-right:1px solid var(--line);display:flex;flex-direction:column;flex:none}
 #side header{padding:0 16px;min-height:56px;font-weight:800;font-size:21px;letter-spacing:-.7px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}
-.theme-switch{display:flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--line);border-radius:7px;color:var(--tx);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;flex:none;transition:background .12s,border-color .12s}
+.theme-switch{display:flex;align-items:center;gap:5px;padding:0 7px;border:1px solid var(--line);border-radius:10px;color:var(--tx);flex:none;transition:background .12s,border-color .12s}
 .theme-switch:hover{background:var(--bg2);border-color:var(--line2)}
 #chans{flex:1;overflow:auto;padding:6px 8px 10px}
 .grp{color:var(--dim);font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;padding:14px 10px 6px}
@@ -50,7 +53,7 @@ input::placeholder{color:var(--dim);opacity:.8}
 .talk .av{box-shadow:0 0 0 2px var(--bg1),0 0 0 4px var(--acc)}
 #vp{display:none;padding:10px 12px;border-top:1px solid var(--line);background:var(--bg0)}
 #vp.on{display:block}
-#vp b{color:var(--acc);font-size:13px;font-weight:700}
+#vp b{color:var(--link);font-size:13px;font-weight:700}
 #vp div{display:flex;gap:6px;margin-top:6px;justify-content:space-between;align-items:center}
 #vp span{color:var(--dim);font-size:13px}
 .pill{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-size:13px;font-weight:500;transition:background .1s,border-color .1s}
@@ -107,10 +110,10 @@ html[data-theme="light"] #main{background-image:linear-gradient(rgba(0,116,157,.
 #ctx .rdot.admin{--rc:var(--r-admin)}
 #ctx .rdot.bot{--rc:var(--r-bot)}
 #ctx .rname{flex:1}
-#ctx .rtick{color:var(--acc);display:inline-grid}
+#ctx .rtick{color:var(--link);display:inline-grid}
 #ctx button[aria-checked="true"]{font-weight:700}
 .m.bot .who{color:var(--warn)}
-.mention{color:var(--acc);background:rgba(95,211,179,.14);border-radius:4px;padding:0 3px;font-weight:600}
+.mention{color:var(--link);background:rgba(95,211,179,.14);border-radius:4px;padding:0 3px;font-weight:600}
 html[data-theme="light"] .mention{background:rgba(0,160,189,.12)}
 .mention.me{color:var(--warn);background:rgba(242,193,78,.2)}
 html[data-theme="light"] .mention.me{background:rgba(148,96,0,.12)}
@@ -156,7 +159,7 @@ html[data-theme="light"] .badge{color:#fff}
 #main{position:relative}
 #main.drop::after{content:'Drop a picture to send it';position:absolute;inset:8px;z-index:7;display:grid;place-items:center;border:2px dashed var(--acc);border-radius:14px;background:color-mix(in srgb,var(--bg0) 80%,transparent);font-weight:700;font-size:20px;pointer-events:none}
 .m{position:relative}
-.m a,.m .lnk{color:var(--acc);text-decoration:underline;text-underline-offset:2px}
+.m a,.m .lnk{color:var(--link);text-decoration:underline;text-underline-offset:2px}
 .m .lnk{font:inherit;padding:0}
 .m p.act{font-style:italic;color:var(--dim)}
 .att{display:block;max-width:min(360px,100%);max-height:320px;width:auto;height:auto;border-radius:10px;margin-top:4px;cursor:zoom-in;background:var(--bg1)}
@@ -198,11 +201,144 @@ html[data-theme="light"] .badge{color:#fff}
 .pill[hidden]{display:none}
 .pill.ic.on{background:var(--acc);border-color:var(--acc);color:#06241c}
 #vp div{flex-wrap:wrap}#vp div>span:first-child{flex:1 0 100%}#vp div>span:last-child{display:flex;gap:6px;flex-wrap:wrap}
-.lst{display:inline-grid;color:var(--acc);flex:none}
+.lst{display:inline-grid;color:var(--link);flex:none}
 select{background:var(--bg0);border:1px solid var(--line);border-radius:var(--radius);padding:11px 13px;width:100%}
 .say{display:grid;place-items:center;width:26px;height:26px;border-radius:6px;color:var(--dim);transition:background .1s,color .1s}
-.say:hover{background:var(--bg3);color:var(--tx)}.say.on{color:var(--acc)}
+.say:hover{background:var(--bg3);color:var(--tx)}.say.on{color:var(--link)}
 .tb:has(.say.on){opacity:1}
+
+/* ---------- polish pass: depth, spacing and type ---------- */
+:root{--bg0:#0a0f16;--bg1:#0f1721;--bg2:#131c27;--bg3:#1a2531;--line:#1f2c39;--line2:#2c3e4f;--tx:#e9f0f7;--dim:#8b9fb4;--acc:#5eeac6;--link:#5eeac6;--acc2:#4bb8ff;--warn:#f5c76a;--bad:#f2706d;--radius:10px;--radius-lg:14px;--grad:linear-gradient(135deg,var(--acc),var(--acc2));--shadow:0 1px 0 rgba(255,255,255,.03) inset,0 16px 40px rgba(0,0,0,.45)}
+[data-theme="light"]{--bg0:#eef3f8;--bg1:#ffffff;--bg2:#f7fafd;--bg3:#e8eff6;--line:#dbe5ee;--line2:#c3d3e1;--tx:#0f2436;--dim:#5a7186;--acc:#00a3b8;--link:#00707f;--acc2:#3b7bff;--warn:#8a5b00;--bad:#c63d50;--r-owner:#8a5b00;--r-admin:#c63d50;--r-user:#5b7387;--r-bot:#4149c9;--nl:34%;--grad:linear-gradient(135deg,var(--acc),var(--acc2));--shadow:0 1px 0 rgba(255,255,255,.6) inset,0 18px 40px rgba(16,43,64,.14)}
+[data-theme="forest"]{--bg0:#07120d;--bg1:#0b1812;--bg2:#0e1f17;--bg3:#142a1f;--line:#1a3326;--line2:#274a37;--tx:#e9f6ee;--dim:#8fb5a1;--acc:#71e6a8;--link:#71e6a8;--acc2:#46d3c0;--warn:#f3ce74;--bad:#ef8484;--nl:74%;--grad:linear-gradient(135deg,var(--acc),var(--acc2));--shadow:0 1px 0 rgba(255,255,255,.03) inset,0 16px 40px rgba(0,0,0,.45)}
+[data-theme="ocean"]{--bg0:#050f1c;--bg1:#08182a;--bg2:#0b2034;--bg3:#102b45;--line:#14324c;--line2:#21496b;--tx:#e8f2fd;--dim:#8cadcb;--acc:#5cc8ff;--link:#5cc8ff;--acc2:#7b8cff;--warn:#ffd479;--bad:#ff8484;--nl:74%;--grad:linear-gradient(135deg,var(--acc),var(--acc2));--shadow:0 1px 0 rgba(255,255,255,.03) inset,0 16px 40px rgba(0,0,0,.5)}
+[data-theme="dusk"]{--bg0:#120b1a;--bg1:#180f22;--bg2:#1e132b;--bg3:#281a38;--line:#332043;--line2:#4a3160;--tx:#f6ecfb;--dim:#b9a2cb;--acc:#ffa3c9;--link:#ffa3c9;--acc2:#b18bff;--warn:#ffd59a;--bad:#ff9292;--nl:75%;--grad:linear-gradient(135deg,var(--acc),var(--acc2));--shadow:0 1px 0 rgba(255,255,255,.03) inset,0 16px 40px rgba(0,0,0,.5)}
+[data-theme="ember"]{--bg0:#180d0a;--bg1:#23120d;--bg2:#301a12;--bg3:#402317;--line:#4a2a1d;--line2:#68402c;--tx:#fff0e6;--dim:#c7a28e;--acc:#ff9a62;--link:#ffb078;--acc2:#ffd166;--warn:#ffd166;--bad:#ff8580;--r-owner:#ffd166;--r-admin:#ff8580;--nl:76%;--grad:linear-gradient(135deg,var(--acc),var(--acc2));--shadow:0 1px 0 rgba(255,255,255,.03) inset,0 16px 40px rgba(0,0,0,.48)}
+[data-theme="lavender"]{--bg0:#100d1c;--bg1:#171326;--bg2:#201b35;--bg3:#2b2545;--line:#393252;--line2:#51496f;--tx:#f2efff;--dim:#aaa1c8;--acc:#c6a7ff;--link:#d0b6ff;--acc2:#83c8ff;--warn:#ffd47a;--bad:#ff858b;--r-owner:#ffd47a;--r-admin:#ff858b;--nl:76%;--grad:linear-gradient(135deg,var(--acc),var(--acc2));--shadow:0 1px 0 rgba(255,255,255,.03) inset,0 16px 40px rgba(0,0,0,.5)}
+body{background:radial-gradient(900px 520px at 8% -12%,color-mix(in srgb,var(--acc) 11%,transparent),transparent 62%),radial-gradient(760px 460px at 100% -6%,color-mix(in srgb,var(--acc2) 10%,transparent),transparent 58%),var(--bg0);background-attachment:fixed}
+html[data-theme="light"] body{background:radial-gradient(900px 520px at 8% -12%,rgba(0,163,184,.16),transparent 60%),radial-gradient(760px 460px at 100% -6%,rgba(59,123,255,.12),transparent 58%),var(--bg0)}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--line2) 80%,transparent);border:3px solid transparent;border-radius:99px;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:var(--line2);background-clip:content-box}
+/* login */
+#login{background:radial-gradient(760px 520px at 50% 0%,color-mix(in srgb,var(--acc) 10%,transparent),transparent 62%),var(--bg0)}
+#login form{width:min(404px,92vw);gap:15px;padding:30px;border-radius:20px;border:1px solid var(--line2);background:linear-gradient(180deg,color-mix(in srgb,var(--bg1) 94%,var(--bg3)),var(--bg1));box-shadow:var(--shadow)}
+#login .mark{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--grad);color:#04231b;font-weight:800;font-size:23px;letter-spacing:-1px;box-shadow:0 12px 28px color-mix(in srgb,var(--acc) 30%,transparent)}
+#login h1{font-size:38px;letter-spacing:-1.7px;margin-top:-2px}
+#login p{font-size:14.5px;line-height:1.5}
+#login .fine{font-size:12.5px;line-height:1.5;text-align:center;color:var(--dim);margin-top:-2px}
+.tabs{padding:4px;border-radius:12px;background:color-mix(in srgb,var(--bg0) 72%,transparent)}
+.tabs button{padding:8px 4px;border-radius:8px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs .on{background:var(--bg3);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 4px 14px rgba(0,0,0,.22)}
+#login input{padding:12px 14px;border-radius:11px;background:color-mix(in srgb,var(--bg0) 80%,transparent)}
+.go{padding:12px;border-radius:11px;font-size:15px;box-shadow:0 10px 24px color-mix(in srgb,var(--acc) 24%,transparent)}
+/* sidebar */
+#side{width:clamp(184px,20vw,258px);background:linear-gradient(180deg,var(--bg1),color-mix(in srgb,var(--bg1) 90%,var(--bg0)));border-right:1px solid var(--line)}
+#side header{min-height:62px;font-size:19px;letter-spacing:-.5px}
+#side header>span:first-child{display:flex;align-items:center;gap:10px;font-weight:800}
+#side header>span:first-child::before{content:'H';display:grid;place-items:center;width:27px;height:27px;border-radius:9px;flex:none;background:var(--grad);color:#04231b;font-size:15px;font-weight:800;letter-spacing:-.5px;box-shadow:0 6px 16px color-mix(in srgb,var(--acc) 32%,transparent)}
+.theme-switch{width:34px;height:34px;padding:0;justify-content:center;border-radius:10px;border-color:var(--line);color:var(--dim)}
+.theme-switch:hover{color:var(--tx)}
+.dots[data-theme="midnight"]{--bg0:#0a0f16;--bg2:#131c27;--acc:#5eeac6}
+.theme-switch .tsw{width:16px;height:16px;border-radius:50%;background:conic-gradient(from 0deg,var(--bg0) 0 50%,var(--acc) 0);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tx) 25%,transparent)}
+.theme-switch .chev{width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);opacity:.65;flex:none}
+#side header{position:relative}
+#themepop{position:absolute;top:calc(100% + 8px);left:10px;z-index:22;width:200px;padding:7px;border-radius:14px;border:1px solid var(--line2);background:color-mix(in srgb,var(--bg1) 94%,transparent);backdrop-filter:blur(18px) saturate(120%);box-shadow:var(--shadow);display:none}
+#themepop.on{display:grid;gap:2px}
+#themepop button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:9px;text-align:left;font-size:13.5px;font-weight:500}
+#themepop button:hover,#themepop button:focus-visible{background:color-mix(in srgb,var(--bg3) 72%,transparent)}
+#themepop .dots{display:flex;gap:3px;flex:none}
+#themepop .dots i{display:block;width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tx) 22%,transparent)}
+#themepop .tn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#themepop .tick{color:var(--link);font-weight:700;width:12px;text-align:center;visibility:hidden}
+#themepop [aria-selected="true"] .tick{visibility:visible}
+#chans{padding:8px 10px 12px}
+.grp{padding:16px 10px 7px;font-size:10.5px;letter-spacing:.12em}
+.ch{gap:10px;padding:8px 10px;border-radius:9px;font-weight:500}
+.ch .chi{opacity:.62;transition:opacity .1s}
+.ch:hover{background:color-mix(in srgb,var(--bg3) 72%,transparent)}
+.ch:hover .chi,.ch.on .chi{opacity:1}
+.ch.on{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 15%,transparent),color-mix(in srgb,var(--bg3) 62%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 16%,transparent)}
+.ch.on::before{left:-10px;top:8px;bottom:8px;box-shadow:0 0 12px color-mix(in srgb,var(--acc) 70%,transparent)}
+.vm{border-radius:8px}
+#vp{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 7%,var(--bg0)),var(--bg0));padding:12px}
+#vp b{letter-spacing:-.1px}
+.pill{border-radius:8px}
+#me{padding:11px 12px;gap:9px}
+#me .av{width:30px;height:30px}
+/* main */
+#main{background:linear-gradient(180deg,var(--bg2),color-mix(in srgb,var(--bg2) 88%,var(--bg0)))}
+#main header{min-height:62px;padding:0 22px;font-size:17px;letter-spacing:-.3px;background:color-mix(in srgb,var(--bg1) 52%,transparent);backdrop-filter:blur(10px)}
+#msgs{padding:18px 22px 18px}
+.m{margin:9px -8px 0;padding:6px 8px;border-radius:10px;gap:13px}
+.m:hover{background:color-mix(in srgb,var(--tx) 4.5%,transparent)}
+.m .av{width:38px;height:38px;font-size:15px;font-weight:700}
+.m.cont{padding-left:56px}
+.m .who{font-size:15px;letter-spacing:-.1px}
+.m time{font-size:11.5px;opacity:.9}
+.m p{line-height:1.56}
+.empty{gap:10px;display:grid;justify-items:center;max-width:340px;font-size:14px;line-height:1.55}
+.empty::before{content:'#';display:grid;place-items:center;width:62px;height:62px;border-radius:18px;font-size:28px;font-weight:800;color:var(--acc);background:color-mix(in srgb,var(--acc) 13%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 30%,transparent)}
+.m.mentioned{background:color-mix(in srgb,var(--warn) 12%,transparent);box-shadow:inset 3px 0 0 var(--warn)}
+.att{border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:min(380px,100%)}
+/* composer */
+#send{padding:0 22px 22px;gap:10px}
+.sbar{gap:10px}
+#send input{padding:15px 16px;border-radius:var(--radius-lg);border-color:var(--line);background:color-mix(in srgb,var(--bg1) 94%,transparent);box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 12px 26px rgba(0,0,0,.2)}
+.sbar .pill.ic{width:46px;height:46px;border-radius:13px;border-color:var(--line);background:color-mix(in srgb,var(--bg1) 94%,transparent);color:var(--dim)}
+.sbar .pill.ic:hover{color:var(--tx);background:var(--bg3);border-color:var(--line2)}
+.sbar #gifbtn{width:auto;height:46px;padding:0 14px;font-size:11px;letter-spacing:.06em;font-weight:800}
+#pend,#gifp,#mpop{border-radius:14px}
+#gifp{box-shadow:var(--shadow)}
+#gg button{border-radius:9px}
+/* member list */
+#users{width:clamp(150px,18vw,236px);padding:10px 10px 16px;background:color-mix(in srgb,var(--bg1) 94%,transparent)}
+#users .vm{padding:6px 8px;gap:9px;border-radius:9px}
+#users .vm:hover{background:color-mix(in srgb,var(--bg3) 62%,transparent)}
+#users .grp{padding-top:6px;font-size:10.5px;letter-spacing:.12em}
+.role{border-radius:5px;letter-spacing:.06em;padding:1px 6px}
+.badge{border-radius:999px;padding:1px 7px}
+.rx{border-radius:999px;padding:2px 9px}
+/* menus, popups, modals */
+#ctx{border-radius:14px;padding:7px;border-color:var(--line2)}
+#ctx .ctxh{padding:7px 10px 9px}
+#ctx button{border-radius:8px;padding:8px 10px}
+#rxp button{border-radius:8px}
+#sbp button{border-radius:8px}
+.modal{background:rgba(4,9,14,.74);backdrop-filter:blur(3px)}
+.modal form{border-radius:18px;border-color:var(--line2);padding:26px}
+#toast{border-radius:999px;background:color-mix(in srgb,var(--bg3) 94%,transparent);padding:8px 16px}
+#block h2{letter-spacing:-.6px}
+@media(max-width:900px){#side{width:190px}#users{width:160px}#msgs{padding:16px 14px}#send{padding:0 14px 16px}#main header{padding:0 14px}}
+@media(max-width:680px){#users{width:132px}#users .role{display:none}#side{width:168px}}
+@media(max-width:520px){#side{width:150px}#users{width:120px}#users .vm .av{display:none}#login form{padding:24px}#login h1{font-size:32px}#msgs{padding:12px 10px}#send{padding:0 10px 12px}}
+/* ---------- small screens: the channel list and the people list slide in ---------- */
+#main header .only-sm{display:none}
+#scrim{position:fixed;inset:0;z-index:11;background:rgba(4,9,14,.55)}
+#scrim[hidden]{display:none}
+#main header{gap:8px}
+#main header #title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* short status lines under the messages */
+#typing{flex:1 1 100%;min-height:17px;font-size:12.5px;color:var(--dim);padding:0 4px}
+.thinking{display:flex;gap:4px;align-items:center;color:var(--dim);font-size:13px;padding:10px 8px 2px}
+.thinking i{width:6px;height:6px;border-radius:50%;background:var(--acc);animation:blink 1.2s infinite}
+.thinking i:nth-child(2){animation-delay:.2s}.thinking i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}
+#pend.sending{border-color:color-mix(in srgb,var(--acc) 60%,var(--line));animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}}
+#send input:disabled{opacity:.55}
+@media(max-width:760px){
+  #main header .only-sm{display:inline-grid}
+  #side header{flex-direction:row;align-items:center;padding:0 16px;min-height:62px;gap:8px}
+  #side,#users{position:fixed;top:0;bottom:0;z-index:12;width:min(84vw,300px);transition:transform .22s ease}
+  #side{left:0;transform:translateX(-102%);box-shadow:0 0 40px rgba(0,0,0,.5)}
+  #users{right:0;transform:translateX(102%)}
+  #side.open,#users.open{transform:none}
+  #send input{font-size:16px} /* stops iOS from zooming in when the box is tapped */
+  #vp{padding:10px}
+}
+@media(prefers-reduced-motion:reduce){#side,#users{transition:none}}
 </style>
 </head>
 <body>
@@ -210,6 +346,7 @@ select{background:var(--bg0);border:1px solid var(--line);border-radius:var(--ra
 <aside id="ytbox" aria-label="YouTube player"><div class="yth" id="ytt" aria-live="polite"></div><div class="ytv"><div id="yt"></div></div></aside>
 <div id="login">
   <form id="lf">
+    <div class="mark" aria-hidden="true">H</div>
     <h1>Huddle</h1>
     <p>Sign in to keep your settings, or jump in as a guest.</p>
     <div class="tabs"><button type="button" data-m="in" class="on">Sign in</button><button type="button" data-m="up">Create account</button><button type="button" data-m="guest">Guest</button></div>
@@ -217,19 +354,21 @@ select{background:var(--bg0);border:1px solid var(--line);border-radius:var(--ra
     <input id="pw" type="password" maxlength="100" placeholder="Password" autocomplete="current-password" required>
     <div id="err" role="alert"></div>
     <button class="go" id="go">Sign in</button>
+    <p class="fine">Guests can chat right away. An account keeps your name, settings and mute list on every device.</p>
   </form>
 </div>
 
 <aside id="side">
-  <header><span>Huddle</span><button class="theme-switch" id="theme" type="button" title="Switch to light mode" aria-label="Switch to light mode"><span id="theme-icon"></span><span id="theme-label">Light</span></button></header>
+  <header><span>Huddle</span><button class="theme-switch" id="theme" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="listbox" aria-expanded="false"><span class="tsw" id="tsw" aria-hidden="true"></span><span class="chev" aria-hidden="true"></span></button><div id="themepop" role="listbox" aria-label="Theme"></div></header>
   <div id="chans"></div>
   <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill ic" id="mute"></button> <button class="pill ic" id="lsbtn" title="Let Jenny listen" aria-label="Let Jenny listen" aria-pressed="false"></button> <button class="pill ic" id="sbbtn" title="Soundboard" aria-label="Soundboard"></button> <button class="pill" id="ytbtn" title="Show or hide the video" aria-label="Show or hide the video" aria-pressed="false" hidden>Video</button> <button class="pill bad" id="leave">Leave</button></span></div></div>
   <div id="me"><span class="av" id="meav"></span><span id="mename"></span><span class="role" id="merole" hidden></span><span class="mic-off" id="memute" hidden></span><button class="mu" id="gear" title="Settings" aria-label="Settings"></button></div>
 </aside>
 <main id="main">
-  <header id="title"></header>
+  <header class="top"><button type="button" class="pill ic only-sm" id="menu" aria-label="Show channels" aria-expanded="false"></button><span id="title"></span><button type="button" class="pill ic only-sm" id="who" aria-label="Show people" aria-expanded="false"></button></header>
   <div id="msgs"></div>
   <div id="send">
+    <div id="typing" aria-live="polite"></div>
     <div id="pend" hidden></div>
     <div class="sbar"><button type="button" class="pill ic" id="imgbtn" title="Send a picture (or paste / drop one)" aria-label="Send a picture"></button><input id="in" maxlength="2000" placeholder="Send a message" autocomplete="off" aria-autocomplete="list" aria-controls="mpop"><button type="button" class="pill ic" id="gifbtn" title="Send a GIF" aria-label="Send a GIF">GIF</button></div>
     <div id="mpop" role="listbox" aria-label="Suggestions"></div>
@@ -238,8 +377,8 @@ select{background:var(--bg0);border:1px solid var(--line);border-radius:var(--ra
 </main>
 <aside id="users"><div class="grp" id="uh" style="padding-top:6px">Online</div><div id="ul"></div></aside>
 
-<div class="modal" id="set"><form id="sf">
-  <h2>Settings</h2>
+<div class="modal" id="set" role="dialog" aria-modal="true" aria-labelledby="set-h"><form id="sf">
+  <h2 id="set-h">Settings</h2>
   <p class="hint" id="acct"></p>
   <label class="acc-only">Display name<input id="sn" maxlength="24"></label>
   <label class="acc-only">Avatar color<input id="sc" type="range" min="0" max="359"></label>
@@ -255,6 +394,7 @@ select{background:var(--bg0);border:1px solid var(--line);border-radius:var(--ra
   <div class="row"><button type="button" class="pill" id="so"></button><button type="button" class="pill" id="sk">Cancel</button><button class="go">Save</button></div>
 </form></div>
 
+<div id="scrim" hidden></div>
 <div id="ctx" role="menu"></div>
 <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
 <div id="sbp"></div><div id="lb" role="dialog" aria-label="Picture"><img alt=""></div><div id="toast" role="status"></div>
@@ -290,8 +430,6 @@ const MIC = ico('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a
 const MIC_OFF = ico('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M3 3l18 18"/>');
 const SPK = ico('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>');
 const SPK_OFF = ico('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/>');
-const SUN = ico('<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>');
-const MOON = ico('<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13z"/>');
 const HASH = ico('<path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/>', 16);
 const SPK_CH = ico('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>', 16);
 const TICK = ico('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 16);
@@ -379,8 +517,15 @@ function sfxCtx() {
   if (sx.state === 'suspended') sx.resume().catch(() => {});
   return sx;
 }
-// Browsers only allow audio after a user gesture, so unlock on the first click or key press.
-['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { sfxCtx(); }, { passive: true }));
+// Browsers (and iOS especially) need one tap before they play sound, speech or call audio, so unlock all of them on the first gesture.
+let audioUnlocked = false;
+function unlockAudio() {
+  if (audioUnlocked) return;
+  audioUnlocked = true;
+  document.querySelectorAll('audio').forEach(a => a.play().catch(() => {}));
+  if ('speechSynthesis' in window) { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch {} }
+}
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { sfxCtx(); unlockAudio(); }, { passive: true }));
 const SOUNDS = {
   msg:     { type: 'sine',     g: .22, n: [[740, 0, .10]] },
   send:    { type: 'sine',     g: .18, n: [[520, 0, .08, 700]] },
@@ -523,7 +668,6 @@ function avatar(name, bot, hue) {
   s.className = 'av'; s.textContent = name[0].toUpperCase(); s.style.background = color(name, hue);
   return s;
 }
-
 /* ---------- login ---------- */
 let token = null, account = false, mode = 'in', joinPayload = null;
 function joinWith(payload) { joinPayload = payload; if (socket.connected) socket.emit('join', payload); }
@@ -570,7 +714,7 @@ function setMe(name, hue) {
 socket.on('init', d => {
   me = d.id; textCh = d.text; voiceSt = d.voice; account = d.account;
   $('#login')?.remove(); // already gone after a reconnect
-  prevOnline = null; vSeen = null; banList = []; unread = {}; mentions = {};
+  prevOnline = null; vSeen = null; banList = []; modLog = []; unread = {}; mentions = {};
   myRole = d.role || 'user'; isAdmin = !!d.admin; RX = d.reactions || RX; gifOK = !!d.gifs;
   setMe(d.name, d.hue);
   renderMeStatus();
@@ -727,6 +871,7 @@ function addMsg(m) {
 }
 function openChannel(c) {
   stopReading();
+  sideOpen('side', false); // on a phone the list slides away after you pick a channel
   channel = c; last = null; unread[c] = 0; mentions[c] = 0; renderChans();
   $('#title').textContent = '# ' + c; $('#in').placeholder = 'Message #' + c;
   $('#msgs').innerHTML = '';
@@ -736,7 +881,7 @@ function openChannel(c) {
   });
 }
 socket.on('message', ({ channel: c, msg }) => {
-  if (c === channel) addMsg(msg);
+  if (c === channel) { addMsg(msg); $('#typing').textContent = ''; }
   if (msg.id === me || msg.id === 'sys') return; // your own messages already played the send sound
   const hit = mentionsMe(msg.body);
   if (c !== channel) {
@@ -746,6 +891,43 @@ socket.on('message', ({ channel: c, msg }) => {
   }
   if (isAway()) { away++; updateTitle(); }
   playSound(hit ? 'mention' : 'msg');
+});
+
+/* ---------- small screens: the channel list and the people list slide in over the chat ---------- */
+const scrim = $('#scrim');
+function sideOpen(which, on) {
+  const el = which === 'side' ? $('#side') : $('#users');
+  const btn = which === 'side' ? $('#menu') : $('#who');
+  el.classList.toggle('open', on);
+  btn.setAttribute('aria-expanded', String(on));
+  scrim.hidden = !($('#side').classList.contains('open') || $('#users').classList.contains('open'));
+}
+$('#menu').innerHTML = ico('<path d="M4 7h16M4 12h16M4 17h16"/>');
+$('#who').innerHTML = ico('<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 6a3 3 0 0 1 0 5M18.5 20a6 6 0 0 0-1.8-4.3"/>');
+$('#menu').onclick = () => sideOpen('side', !$('#side').classList.contains('open'));
+$('#who').onclick = () => sideOpen('users', !$('#users').classList.contains('open'));
+scrim.onclick = () => { sideOpen('side', false); sideOpen('users', false); };
+
+/* ---------- "Ada is typing…" and "Jenny is thinking…" ---------- */
+let lastType = 0, typeTO = null;
+$('#in').addEventListener('input', () => {
+  const now = Date.now();
+  if (now - lastType > 1500) { lastType = now; if (socket.connected) socket.emit('typing', channel); }
+});
+socket.on('typing', ({ channel: c, name }) => {
+  if (c !== channel || name === myName) return;
+  $('#typing').textContent = name + ' is typing…';
+  clearTimeout(typeTO);
+  typeTO = setTimeout(() => { $('#typing').textContent = ''; }, 3200);
+});
+socket.on('ai:state', ({ channel: c, on }) => {
+  document.querySelectorAll('#msgs .thinking').forEach(el => el.remove());
+  if (!on || c !== channel) return;
+  const box = $('#msgs'), d = document.createElement('div');
+  d.className = 'thinking';
+  d.append('Jenny is thinking');
+  for (let i = 0; i < 3; i++) d.append(document.createElement('i'));
+  box.append(d); box.scrollTop = box.scrollHeight;
 });
 let mItems = [], mSel = 0;
 function insertMention(name) {
@@ -850,6 +1032,7 @@ function connect(id, initiator) {
     let a = document.getElementById('a-' + id);
     if (!a) { a = Object.assign(document.createElement('audio'), { id: 'a-' + id, autoplay: true }); document.body.append(a); watch(e.streams[0], id); }
     a.srcObject = e.streams[0]; a.muted = localMuted.has(id); a.volume = (userVol.get(id) ?? 100) / 100;
+    a.play().catch(() => {}); // some phones need this after the first tap
   };
   if (initiator) p.onnegotiationneeded = async () => {
     await p.setLocalDescription(await p.createOffer());
@@ -893,6 +1076,7 @@ async function joinVoice(r) {
   watch(local, me);
   if (muted) { local.getAudioTracks().forEach(t => t.enabled = false); socket.emit('voice:mute', true); }
   $('#vr').textContent = r; $('#vp').classList.add('on'); setMuteIcon(); playSound('vjoin');
+  sideOpen('side', false);
   renderChans();
 }
 function leaveVoice(silent) {
@@ -972,7 +1156,7 @@ socket.on('music', s => {
 });
 
 /* ---------- admin: kick / ban ---------- */
-let isAdmin = false, onlineList = [], banList = [];
+let isAdmin = false, onlineList = [], banList = [], modLog = [];
 const KICK = ico('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>');
 const BAN = ico('<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>');
 const UNDO = ico('<path d="M3 7v6h6M3 13a9 9 0 1 0 3-7"/>');
@@ -1008,11 +1192,21 @@ function renderOnline() {
       ul.append(d);
     });
   }
+  if (isAdmin && modLog.length) { // who was kicked, banned or unbanned, most recent first
+    const g = document.createElement('div'); g.className = 'grp'; g.textContent = 'Moderation log'; ul.append(g);
+    [...modLog].reverse().slice(0, 8).forEach(x => {
+      const d = document.createElement('div'); d.className = 'vm'; d.style.fontSize = '12.5px';
+      d.append(Object.assign(document.createElement('span'), { className: 'nm', textContent: `${x.actor} ${x.action} ${x.target}` }));
+      d.append(Object.assign(document.createElement('small'), { className: 'hint', textContent: new Date(x.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) }));
+      ul.append(d);
+    });
+  }
 }
 const sys = body => addMsg({ id: 'sys', name: 'System', body, ts: Date.now(), bot: true });
 // The server sends this when my role changes (right-click menu or the /admin password).
-socket.on('perms', p => { myRole = p.role; isAdmin = !!p.admin; if (!isAdmin) banList = []; renderMeStatus(); renderOnline(); });
+socket.on('perms', p => { myRole = p.role; isAdmin = !!p.admin; if (!isAdmin) { banList = []; modLog = []; } renderMeStatus(); renderOnline(); });
 socket.on('bans', l => { banList = l; renderOnline(); });
+socket.on('modlog', l => { modLog = Array.isArray(l) ? l : []; renderOnline(); });
 socket.on('notice', sys);
 function block(title, msg, again) {
   $('#bt').textContent = title; $('#bm').textContent = msg;
@@ -1025,18 +1219,74 @@ $('#rj').onclick = () => location.reload();
 
 /* ---------- settings ---------- */
 function setVol(v) { vol = v / 100; mp.volume = vol; yt && yt.setVolume && yt.setVolume(vol * 100); }
-function setTheme(theme) {
-  const light = theme === 'light';
-  document.documentElement.dataset.theme = light ? 'light' : 'dark';
-  const button = $('#theme'), label = light ? 'Switch to dark mode' : 'Switch to light mode';
-  $('#theme-icon').innerHTML = light ? MOON : SUN;
-  $('#theme-label').textContent = light ? 'Dark' : 'Light';
-  button.title = label; button.setAttribute('aria-label', label);
-  try { localStorage.setItem('huddle-theme', light ? 'light' : 'dark'); } catch {}
+const THEMES = [
+  { id: 'midnight', name: 'Midnight' },
+  { id: 'forest', name: 'Forest' },
+  { id: 'ocean', name: 'Ocean' },
+  { id: 'dusk', name: 'Dusk' },
+  { id: 'ember', name: 'Ember' },
+  { id: 'lavender', name: 'Lavender' },
+  { id: 'light', name: 'Daylight' },
+];
+function setTheme(id, save = true) {
+  const t = THEMES.find(x => x.id === id) || THEMES[0];
+  document.documentElement.dataset.theme = t.id;
+  $('#theme').title = 'Theme: ' + t.name; $('#theme').setAttribute('aria-label', 'Theme: ' + t.name + '. Change theme');
+  document.querySelectorAll('#themepop button').forEach(b => {
+    const on = b.dataset.t === t.id;
+    b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;   // one tab stop; arrow keys move
+  });
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg0').trim();
+  if (save) try { localStorage.setItem('huddle-theme', t.id); } catch {}
 }
-setTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
-$('#theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+function openThemes(open) {
+  $('#themepop').classList.toggle('on', open);
+  $('#theme').setAttribute('aria-expanded', String(open));
+  if (open) (document.querySelector('#themepop [aria-selected="true"]') || $('#themepop button'))?.focus();
+}
+{
+  const pop = $('#themepop');
+  THEMES.forEach(t => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.t = t.id; b.setAttribute('role', 'option');
+    const dots = document.createElement('span'); dots.className = 'dots'; dots.dataset.theme = t.id;
+    ['var(--bg0)', 'var(--bg2)', 'var(--acc)'].forEach(c => { const i = document.createElement('i'); i.style.background = c; dots.append(i); });
+    const tick = document.createElement('span'); tick.className = 'tick'; tick.textContent = '✓'; tick.setAttribute('aria-hidden', 'true');
+    b.append(dots, Object.assign(document.createElement('span'), { className: 'tn', textContent: t.name }), tick);
+    b.onclick = () => { setTheme(t.id); openThemes(false); $('#theme').focus(); };
+    pop.append(b);
+  });
+  $('#theme').onclick = e => { e.stopPropagation(); openThemes(!pop.classList.contains('on')); };
+  pop.addEventListener('focusout', e => { if (e.relatedTarget !== $('#theme') && !pop.contains(e.relatedTarget)) openThemes(false); });
+  pop.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.stopPropagation(); openThemes(false); $('#theme').focus(); return; }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const list = [...pop.querySelectorAll('button')], i = list.indexOf(document.activeElement);
+    list[(i + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length].focus();
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('#themepop,#theme')) openThemes(false); });
+}
+setTheme(document.documentElement.dataset.theme || 'midnight');
 $('#gear').innerHTML = ico('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>');
+// Keyboard users stay inside the settings window, and get focus back when it closes.
+let setReturnFocus = null;
+const focusablesIn = box => [...box.querySelectorAll('button,input,select,textarea,a[href]')].filter(el => !el.disabled && el.offsetParent !== null);
+function showSettings(open) {
+  const m = $('#set');
+  m.classList.toggle('on', open);
+  if (open) {
+    setReturnFocus = document.activeElement;
+    setTimeout(() => { const first = focusablesIn(m)[0]; if (first) first.focus(); }, 0);
+  } else if (setReturnFocus) { try { setReturnFocus.focus(); } catch {} setReturnFocus = null; }
+}
+$('#set').addEventListener('keydown', e => {
+  if (e.key !== 'Tab') return;
+  const f = focusablesIn($('#set')); if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 $('#gear').onclick = () => {
   $('#set').classList.toggle('guest', !account);
   $('#acct').textContent = account ? 'These settings are saved to your account.' : 'You are a guest. Create an account to save settings and keep your name.';
@@ -1045,9 +1295,9 @@ $('#gear').onclick = () => {
   $('#se').checked = prefs.echo; $('#sx').checked = prefs.noise; $('#serr').textContent = '';
   $('#ssn').checked = sound.on; $('#ssv').value = sound.vol; $('#svl').value = vlang();
   $('#so').textContent = account ? 'Sign out' : 'Sign in';
-  $('#set').classList.add('on');
+  showSettings(true);
 };
-$('#sk').onclick = () => $('#set').classList.remove('on');
+$('#sk').onclick = () => showSettings(false);
 const previewSound = () => playSound('msg', { on: $('#ssn').checked, vol: +$('#ssv').value }); // let people hear the change
 $('#ssn').addEventListener('change', previewSound); $('#ssv').addEventListener('change', previewSound);
 $('#so').onclick = () => {
@@ -1065,7 +1315,7 @@ $('#sf').onsubmit = async e => {
     catch (x) { $('#serr').textContent = x.message; return; }
   } else Object.assign(prefs, { echo: s.echo, noise: s.noise });
   store.echo = s.echo; store.noise = s.noise; saveStore(); // guests keep these too
-  $('#set').classList.remove('on');
+  showSettings(false);
 };
 
 /* ---------- right-click menu ---------- */
@@ -1156,10 +1406,13 @@ function bindUserContextMenu(el, id, name) {
 document.addEventListener('click', e => { if (!e.target.closest('#ctx')) closeMenu(); });
 // Right-clicking anywhere that isn't a user/bot row closes an open menu (rows stop propagation themselves).
 document.addEventListener('contextmenu', e => { if (!e.target.closest('#ctx')) closeMenu(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); closePops(); } });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  closeMenu(); closePops();
+  if ($('#set').classList.contains('on')) showSettings(false);
+});
 addEventListener('resize', closeMenu);
 $('#msgs').addEventListener('scroll', closeMenu);
-
 /* ---------- pictures, GIFs, reactions, polls, soundboard, commands ---------- */
 let RX = ['👍', '❤️', '😂', '😮', '😢', '🎉'], gifOK = false, pending = null, gifT = null;
 const SMILE = ico('<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>', 16);
@@ -1185,7 +1438,8 @@ function openLight(src, alt) { const i = $('#lb img'); i.src = src; i.alt = alt 
 $('#lb').onclick = () => $('#lb').classList.remove('on');
 function closePops() { $('#lb').classList.remove('on'); $('#rxp')?.classList.remove('on'); $('#sbp').classList.remove('on'); $('#gifp').hidden = true; }
 function attEl(a, box, stick) {
-  const i = new Image(); i.className = 'att'; i.alt = a.alt || 'Picture'; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.src = a.url;
+  // The small preview loads first; clicking it opens the full picture.
+  const i = new Image(); i.className = 'att'; i.alt = a.alt || 'Picture'; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.src = a.thumb || a.url;
   if (a.w && a.h) { i.width = a.w; i.height = a.h; }
   i.onload = () => { if (stick) box.scrollTop = box.scrollHeight; };
   i.onclick = () => openLight(a.url, i.alt);
@@ -1255,10 +1509,29 @@ async function prepare(f) { // big photos are shrunk so they fit the 6 MB limit;
   x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(bmp, 0, 0, w, h); bmp.close?.();
   return { blob: (await new Promise(r => c.toBlob(r, 'image/jpeg', .85))) || f, w, h };
 }
+async function makeThumb(blob) { // a small preview keeps the chat fast; GIFs stay animated, so they get none
+  if (blob.type === 'image/gif') return null;
+  const bmp = await createImageBitmap(blob).catch(() => null);
+  if (!bmp) return null;
+  const k = Math.min(1, 480 / Math.max(bmp.width, bmp.height));
+  const c = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(bmp.width * k)), height: Math.max(1, Math.round(bmp.height * k)) });
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); bmp.close?.();
+  return await new Promise(r => c.toBlob(r, 'image/jpeg', .72));
+}
 async function sendPicture(caption) {
-  const p = pending; clearPending();
+  const p = pending; if (!p) return;
   const { blob, w, h } = await prepare(p.f);
-  socket.emit('image', { channel, body: caption, data: await blob.arrayBuffer(), w, h, name: p.f.name || 'Picture' }, r => { if (r && r.error) sys(r.error); });
+  const thumb = await makeThumb(blob).catch(() => null);
+  // Keep the preview on screen with a "Sending…" note until the server answers.
+  const note = pend.querySelector('.nm'), input = $('#in');
+  pend.hidden = false; pend.classList.add('sending');
+  if (note) note.textContent = 'Sending ' + (p.f.name || 'picture') + '…';
+  input.disabled = true;
+  socket.emit('image', { channel, body: caption, data: await blob.arrayBuffer(), thumb: thumb ? await thumb.arrayBuffer() : null, w, h, name: p.f.name || 'Picture' }, r => {
+    input.disabled = false; clearPending();
+    if (r && r.error) sys(r.error);
+    input.focus();
+  });
   playSound('send');
 }
 $('#imgbtn').onclick = () => fileIn.click();
