@@ -27,7 +27,9 @@ button{cursor:pointer;border:0;background:none}
 input{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:11px 13px;width:100%}
 .go{background:var(--acc);color:#07241b;font-weight:600;border-radius:8px;padding:11px}
 #side{width:250px;background:var(--bg1);border-right:1px solid var(--line);display:flex;flex-direction:column;flex:none}
-#side header{padding:16px;font-weight:800;font-size:20px;letter-spacing:-.5px;border-bottom:1px solid var(--line)}
+#side header{padding:16px;font-weight:800;font-size:20px;letter-spacing:-.5px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.theme-switch{display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;color:var(--tx);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.theme-switch:hover{background:var(--bg2)}
 #chans{flex:1;overflow:auto;padding:10px 8px}
 .grp{color:var(--dim);font-size:13px;padding:12px 8px 4px}
 .ch{display:flex;width:100%;gap:8px;padding:7px 10px;border-radius:6px;color:var(--dim);text-align:left}
@@ -121,10 +123,10 @@ html[data-theme="light"] .modal form,html[data-theme="light"] #ctx{box-shadow:0 
 </div>
 
 <aside id="side">
-  <header>Huddle</header>
+  <header><span>Huddle</span><button class="theme-switch" id="theme" type="button" title="Switch to light mode" aria-label="Switch to light mode"><span id="theme-icon"></span><span id="theme-label">Light</span></button></header>
   <div id="chans"></div>
   <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill ic" id="mute"></button> <button class="pill bad" id="leave">Leave</button></span></div></div>
-  <div id="me"><span class="av" id="meav"></span><span id="mename"></span><button class="mu" id="theme" type="button" title="Switch to light mode" aria-label="Switch to light mode"></button><button class="mu" id="gear" title="Settings" aria-label="Settings"></button></div>
+  <div id="me"><span class="av" id="meav"></span><span id="mename"></span><button class="mu" id="gear" title="Settings" aria-label="Settings"></button></div>
 </aside>
 <main id="main">
   <header id="title"></header>
@@ -518,7 +520,8 @@ function setTheme(theme) {
   const light = theme === 'light';
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
   const button = $('#theme'), label = light ? 'Switch to dark mode' : 'Switch to light mode';
-  button.innerHTML = light ? MOON : SUN;
+  $('#theme-icon').innerHTML = light ? MOON : SUN;
+  $('#theme-label').textContent = light ? 'Dark' : 'Light';
   button.title = label; button.setAttribute('aria-label', label);
   try { localStorage.setItem('huddle-theme', light ? 'light' : 'dark'); } catch {}
 }
