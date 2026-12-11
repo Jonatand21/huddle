@@ -16,6 +16,8 @@ exports.init = async () => {
       connectionString: url,
       ssl: /localhost|127\.0\.0\.1/.test(url) ? false : { rejectUnauthorized: false },
     });
+    // Free hosts (e.g. Neon) close idle connections; without this handler that would crash the server.
+    pool.on('error', (e) => console.error('Postgres idle client error:', e.message));
     await pool.query(`CREATE TABLE IF NOT EXISTS accounts (
       key TEXT PRIMARY KEY, name TEXT NOT NULL, hash TEXT NOT NULL, settings JSONB NOT NULL DEFAULT '{}')`);
     // Roles (owner/admin/user/bot) were added later, so upgrade existing tables in place.
