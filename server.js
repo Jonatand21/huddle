@@ -11,7 +11,7 @@ const server = http.createServer(app);
 const io = new Server(server);
 app.use(express.static(path.join(__dirname, 'public')));
 
-const BOT = 'Jukebox';
+const BOT = 'jenny';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || crypto.randomBytes(4).toString('hex');
 if (!process.env.ADMIN_PASSWORD) console.log(`No ADMIN_PASSWORD set. Temporary admin password: ${ADMIN_PASSWORD}`);
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest();
