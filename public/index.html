@@ -114,7 +114,7 @@ input{background:var(--bg2);border:1px solid var(--line);border-radius:8px;paddi
 <aside id="side">
   <header>Huddle</header>
   <div id="chans"></div>
-  <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill ic" id="mute"></button> <button class="pill bad" id="leave">Leave</button></span></div><div><span>Music volume</span><input id="vol" type="range" min="0" max="100" value="60" aria-label="Music volume"></div></div>
+  <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill ic" id="mute"></button> <button class="pill bad" id="leave">Leave</button></span></div></div>
   <div id="me"><span class="av" id="meav"></span><span id="mename"></span><button class="mu" id="gear" title="Settings" aria-label="Settings"></button></div>
 </aside>
 <main id="main">
@@ -129,7 +129,6 @@ input{background:var(--bg2);border:1px solid var(--line);border-radius:8px;paddi
   <p class="hint" id="acct"></p>
   <label class="acc-only">Display name<input id="sn" maxlength="24"></label>
   <label class="acc-only">Avatar color<input id="sc" type="range" min="0" max="359"></label>
-  <label>Music volume<input id="sv" type="range" min="0" max="100"></label>
   <label class="chk"><input id="se" type="checkbox">Echo cancellation</label>
   <label class="chk"><input id="sx" type="checkbox">Noise suppression</label>
   <p class="hint">Microphone options apply the next time you join a voice channel.</p>
@@ -216,7 +215,7 @@ function avatar(name, bot, hue) {
 
 /* ---------- login ---------- */
 let token = null, account = false, mode = 'in';
-const prefs = { displayName: '', hue: null, volume: 60, echo: true, noise: true };
+const prefs = { displayName: '', hue: null, echo: true, noise: true };
 try { token = localStorage.getItem('huddle-token'); } catch {}
 const keep = t => { token = t; try { t ? localStorage.setItem('huddle-token', t) : localStorage.removeItem('huddle-token'); } catch {} };
 async function api(path, method, body) {
@@ -258,7 +257,7 @@ function setMe(name, hue) {
 socket.on('init', d => {
   me = d.id; textCh = d.text; voiceSt = d.voice; account = d.account;
   $('#login').remove();
-  setMe(d.name, d.hue); setVol(prefs.volume);
+  setMe(d.name, d.hue);
   renderChans(); openChannel('general');
 });
 socket.on('profile', p => setMe(p.name, p.hue));
@@ -500,13 +499,13 @@ socket.on('connect_error', e => { if (e.message === 'banned') block('You are ban
 $('#rj').onclick = () => location.reload();
 
 /* ---------- settings ---------- */
-function setVol(v) { vol = v / 100; mp.volume = vol; yt && yt.setVolume && yt.setVolume(vol * 100); $('#vol').value = v; }
+function setVol(v) { vol = v / 100; mp.volume = vol; yt && yt.setVolume && yt.setVolume(vol * 100); }
 $('#gear').innerHTML = ico('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>');
 $('#gear').onclick = () => {
   $('#set').classList.toggle('guest', !account);
   $('#acct').textContent = account ? 'These settings are saved to your account.' : 'You are a guest. Create an account to save settings and keep your name.';
   $('#sn').value = prefs.displayName; $('#sn').placeholder = 'Same as your username';
-  $('#sc').value = prefs.hue ?? hueOf(myName); $('#sv').value = prefs.volume;
+  $('#sc').value = prefs.hue ?? hueOf(myName);
   $('#se').checked = prefs.echo; $('#sx').checked = prefs.noise; $('#serr').textContent = '';
   $('#so').textContent = account ? 'Sign out' : 'Sign in';
   $('#set').classList.add('on');
@@ -515,12 +514,12 @@ $('#sk').onclick = () => $('#set').classList.remove('on');
 $('#so').onclick = () => { keep(null); location.reload(); };
 $('#sf').onsubmit = async e => {
   e.preventDefault();
-  const s = { displayName: $('#sn').value.trim(), hue: +$('#sc').value, volume: +$('#sv').value, echo: $('#se').checked, noise: $('#sx').checked };
+  const s = { displayName: $('#sn').value.trim(), hue: +$('#sc').value, echo: $('#se').checked, noise: $('#sx').checked };
   if (account) {
     try { Object.assign(prefs, (await api('/api/settings', 'PUT', s)).settings); socket.emit('refresh'); }
     catch (x) { $('#serr').textContent = x.message; return; }
-  } else Object.assign(prefs, { volume: s.volume, echo: s.echo, noise: s.noise });
-  setVol(prefs.volume); $('#set').classList.remove('on');
+  } else Object.assign(prefs, { echo: s.echo, noise: s.noise });
+  $('#set').classList.remove('on');
 };
 
 /* ---------- right-click menu ---------- */
