@@ -9,7 +9,7 @@ const yts = require('yt-search');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+const io = new Server(server, { maxHttpBufferSize: 8e6 }); // pictures (max 6 MB) travel over the socket
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 
@@ -164,11 +164,196 @@ const voiceState = () =>
     return [r, a];
   }));
 
+/* ---------- extras: reactions, polls, pictures, GIFs, soundboard, slash commands ---------- */
+// Only own properties count as channels/rooms, so names like "constructor" can't crash the server.
+const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+const ukey = (u) => (u.account ? 'a:' + String(u.account).toLowerCase() : 'g:' + u.id); // who a vote/reaction belongs to
+const dim = (n) => (Number.isInteger(+n) && +n >= 1 && +n <= 4000 ? +n : undefined);
+function cool(u, kind, ms) { // tiny per-user rate limiter
+  const now = Date.now();
+  u.cd = u.cd || {};
+  if (now - (u.cd[kind] || 0) < ms) return false;
+  u.cd[kind] = now;
+  return true;
+}
+
+const REACTIONS = ['👍', '👎', '❤️', '😂', '😮', '😢', '🎉', '🔥', '👀', '🙏', '💯', '✅', '❌', '🤔', '😍', '👏'];
+const SOUNDS = ['airhorn', 'rimshot', 'trombone', 'tada', 'boing', 'ding', 'drumroll', 'womp'];
+const GIPHY_KEY = process.env.GIPHY_API_KEY, KLIPY_KEY = process.env.KLIPY_API_KEY;
+const GIF_HOSTS = ['giphy.com', 'klipy.com'];
+const polls = new Map(); // id -> { id, q, opts: [{ t, v: [userKey] }], owner, closed }
+let midSeq = 0, pollSeq = 0;
+
+const rxView = (m, key) => Object.entries(m.rx || {}).filter(([, ks]) => ks.length).map(([e, ks]) => ({ e, n: ks.length, me: !!key && ks.includes(key) }));
+function pollView(p, u) {
+  const key = u && ukey(u);
+  return {
+    id: p.id, q: p.q, opts: p.opts.map((o) => ({ t: o.t, n: o.v.length })),
+    total: p.opts.reduce((a, o) => a + o.v.length, 0),
+    mine: key ? p.opts.findIndex((o) => o.v.includes(key)) : -1,
+    closed: p.closed, canClose: !!u && !p.closed && (key === p.owner || isMod(u.role)),
+  };
+}
+// What a client sees: reactions and polls are summarised, and "mine" is specific to the viewer.
+function outMsg(m, u) {
+  const { rx, pollId, ...rest } = m;
+  const o = { ...rest, rx: rxView(m, u && ukey(u)) };
+  const p = pollId && polls.get(pollId);
+  if (p) o.poll = pollView(p, u);
+  return o;
+}
+const emitPoll = (p) => users.forEach((u, id) => io.to(id).emit('poll', pollView(p, u)));
+const emitRx = (channel, m) => users.forEach((u, id) => io.to(id).emit('reactions', { channel, mid: m.mid, rx: rxView(m, ukey(u)) }));
+
+// Pictures live in memory (like chat history) and disappear on restart.
+const IMG_MAX = 6 * 1024 * 1024, IMG_TOTAL = 100 * 1024 * 1024;
+const images = new Map(); // id -> { buf, type }
+let imgBytes = 0;
+function sniffImage(b) {
+  if (b.length < 12) return null;
+  if (b[0] === 0x89 && b.toString('latin1', 1, 4) === 'PNG') return 'image/png';
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b.toString('latin1', 0, 4) === 'GIF8') return 'image/gif';
+  if (b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
+  return null;
+}
+function saveImage(buf, type) {
+  while (imgBytes + buf.length > IMG_TOTAL && images.size) { // make room by dropping the oldest pictures
+    const [oldId, old] = images.entries().next().value;
+    images.delete(oldId); imgBytes -= old.buf.length;
+  }
+  const id = crypto.randomBytes(12).toString('hex');
+  images.set(id, { buf, type }); imgBytes += buf.length;
+  return id;
+}
+function dropMsg(m) { // called when a message falls out of the 100-message history
+  if (m.pollId) polls.delete(m.pollId);
+  const im = m.att && m.att.imgId && images.get(m.att.imgId);
+  if (im) { images.delete(m.att.imgId); imgBytes -= im.buf.length; }
+}
+app.get('/img/:id', (req, res) => {
+  const im = /^[a-f0-9]{24}$/.test(req.params.id) && images.get(req.params.id);
+  if (!im) return res.status(404).end();
+  res.set({
+    'Content-Type': im.type, 'Cache-Control': 'public, max-age=31536000, immutable',
+    'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox",
+  });
+  res.send(im.buf);
+});
+
+// GIFs come from GIPHY or KLIPY (Tenor's API shut down on 30 June 2026). Only their hosts are accepted.
+const gifUrl = (s) => {
+  try {
+    const u = new URL(String(s)), h = u.hostname.toLowerCase();
+    if (u.protocol !== 'https:' || u.username || u.password || u.href.length > 700) return null;
+    return GIF_HOSTS.some((d) => h === d || h.endsWith('.' + d)) ? u.href : null;
+  } catch { return null; }
+};
+function gifAtt(g) {
+  const url = g && gifUrl(g.url);
+  return url ? { kind: 'gif', url, w: dim(g.w), h: dim(g.h), alt: String(g.title || 'GIF').slice(0, 100) } : null;
+}
+const gifCache = new Map(); // "provider|query" -> { t, items }
+async function searchGifs(q, u) {
+  const provider = GIPHY_KEY ? 'GIPHY' : 'KLIPY', ck = provider + '|' + q.toLowerCase(), hit = gifCache.get(ck);
+  if (hit && Date.now() - hit.t < 300000) return hit.items;
+  let items;
+  if (GIPHY_KEY) {
+    const url = new URL('https://api.giphy.com/v1/gifs/' + (q ? 'search' : 'trending'));
+    url.searchParams.set('api_key', GIPHY_KEY);
+    if (q) url.searchParams.set('q', q);
+    url.searchParams.set('limit', '18');
+    url.searchParams.set('rating', process.env.GIF_RATING || 'pg-13');
+    const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error('GIPHY responded ' + r.status);
+    items = ((await r.json()).data || []).map((g) => {
+      const im = g.images || {}, big = im.downsized || im.fixed_height || im.original, small = im.fixed_width_small || im.fixed_width || big;
+      const url1 = big && gifUrl(big.url), url2 = small && gifUrl(small.url);
+      return url1 && url2 ? { id: String(g.id), title: String(g.title || 'GIF').slice(0, 100), url: url1, preview: url2, w: dim(big.width), h: dim(big.height) } : null;
+    });
+  } else {
+    // KLIPY: the API key is part of the URL path, so never log the URL.
+    const url = new URL('https://api.klipy.com/api/v1/' + encodeURIComponent(KLIPY_KEY) + '/gifs/' + (q ? 'search' : 'trending'));
+    if (q) url.searchParams.set('q', q);
+    url.searchParams.set('per_page', '18');
+    url.searchParams.set('customer_id', crypto.createHash('sha256').update(ukey(u)).digest('hex').slice(0, 32));
+    const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error('KLIPY responded ' + r.status);
+    const j = await r.json();
+    items = ((j && j.data && j.data.data) || []).map((g) => {
+      const f = g.file || g.files || {};
+      const pick = (...sizes) => { for (const z of sizes) { const x = f[z] && f[z].gif; if (x && x.url) return x; } return null; };
+      const big = pick('md', 'hd', 'sm'), small = pick('sm', 'xs', 'md') || big;
+      const url1 = big && gifUrl(big.url), url2 = small && gifUrl(small.url);
+      return url1 && url2 ? { id: String(g.slug || g.id), title: String(g.title || 'GIF').slice(0, 100), url: url1, preview: url2, w: dim(big.width), h: dim(big.height) } : null;
+    });
+  }
+  items = items.filter(Boolean);
+  if (gifCache.size > 200) gifCache.delete(gifCache.keys().next().value);
+  gifCache.set(ck, { t: Date.now(), items });
+  return items;
+}
+
+function parsePoll(arg) { // /poll "Question" "A" "B"   or   /poll Question | A | B
+  let parts = [...arg.matchAll(/"([^"]+)"|“([^”]+)”/g)].map((m) => (m[1] || m[2]).trim());
+  if (parts.length < 3) parts = arg.split('|').map((x) => x.trim());
+  parts = parts.filter(Boolean);
+  if (parts.length < 3 || parts.length > 11) return null;
+  return [parts[0].slice(0, 200), ...parts.slice(1).map((x) => x.slice(0, 80))];
+}
+function rollDice(arg) {
+  const a = arg.replace(/\s+/g, '').toLowerCase() || '1d6';
+  const m = a.match(/^(\d{1,2})?d(\d{1,4})$/) || a.match(/^()(\d{1,4})$/);
+  if (!m) return null;
+  const n = m[1] ? +m[1] : 1, sides = +m[2];
+  if (n < 1 || n > 20 || sides < 2 || sides > 1000) return null;
+  const rolls = Array.from({ length: n }, () => crypto.randomInt(1, sides + 1));
+  const sum = rolls.reduce((x, y) => x + y, 0);
+  return n === 1 ? `rolled a d${sides}: ${sum}` : `rolled ${n}d${sides}: ${rolls.join(' + ')} = ${sum}`;
+}
+// Slash commands the server handles. Music, /gif, /sound, /help, /kick and /ban are handled in the browser.
+function slash(u, channel, name, arg) {
+  const note = (t) => io.to(u.id).emit('notice', t);
+  const as = (extra) => ({ id: u.id, name: u.name, hue: u.hue, role: u.role, ts: Date.now(), ...extra });
+  const say2 = (suffix) => (((arg ? arg + ' ' : '') + suffix).slice(0, 2000));
+  switch (name) {
+    case 'me':
+      if (!arg) return note('Usage: /me <action>, for example /me waves.');
+      return post(channel, as({ body: arg, action: true }));
+    case 'shrug': return post(channel, as({ body: say2('¯\\_(ツ)_/¯') }));
+    case 'tableflip': return post(channel, as({ body: say2('(╯°□°)╯︵ ┻━┻') }));
+    case 'unflip': return post(channel, as({ body: say2('┬─┬ ノ( ゜-゜ノ)') }));
+    case 'flip':
+      if (!cool(u, 'dice', 1000)) return;
+      return post(channel, as({ body: 'flipped a coin: ' + (crypto.randomInt(2) ? 'Heads' : 'Tails'), action: true }));
+    case 'roll': {
+      const r = rollDice(arg);
+      if (!r) return note('Usage: /roll [dice], for example /roll 2d6, /roll d20 or /roll 100. Up to 20 dice with up to 1000 sides.');
+      if (!cool(u, 'dice', 1000)) return;
+      return post(channel, as({ body: r, action: true }));
+    }
+    case 'poll': {
+      const parts = parsePoll(arg);
+      if (!parts) return note('Usage: /poll "Question" "Option 1" "Option 2" (2 to 10 options). You can also write /poll Question | Option 1 | Option 2');
+      if (!cool(u, 'poll', 5000)) return note('Wait a few seconds before starting another poll.');
+      const p = { id: ++pollSeq, q: parts[0], opts: parts.slice(1).map((t) => ({ t, v: [] })), owner: ukey(u), closed: false };
+      polls.set(p.id, p);
+      post(channel, as({ body: p.q, pollId: p.id }));
+      return emitPoll(p); // gives the creator their "Close poll" button
+    }
+    case 'admin': return note('Type /admin followed by the server password.');
+    default: return note(`Unknown command /${name}. Type /help to see what is available.`);
+  }
+}
+
 /* ---------- chat helpers ---------- */
 function post(channel, msg) {
-  text[channel].push(msg);
-  if (text[channel].length > 100) text[channel].shift();
-  io.emit('message', { channel, msg });
+  msg.mid = ++midSeq;
+  const list = text[channel];
+  list.push(msg);
+  while (list.length > 100) dropMsg(list.shift());
+  io.emit('message', { channel, msg: outMsg(msg) });
+  return msg;
 }
 const say = (channel, body) => text[channel] && post(channel, { id: 'bot', name: BOT, body, ts: Date.now(), bot: true });
 const aiSay = (channel, body) => text[channel] && post(channel, { id: 'ai-bot', name: AI_BOT, body, ts: Date.now(), bot: true, ai: true });
@@ -388,7 +573,7 @@ io.on('connection', (socket) => {
     }
     if (users.has(socket.id)) return;
     users.set(socket.id, { id: socket.id, name, hue, account, room: null, role, admin: isMod(role), muted: false, tries: 0 });
-    socket.emit('init', { id: socket.id, name, hue, account: !!account, role, admin: isMod(role), text: Object.keys(text), voice: voiceState() });
+    socket.emit('init', { id: socket.id, name, hue, account: !!account, role, admin: isMod(role), text: Object.keys(text), voice: voiceState(), reactions: REACTIONS, gifs: !!(GIPHY_KEY || KLIPY_KEY) });
     if (isMod(role)) socket.emit('bans', banList());
     // Send an explicit snapshot to the newly joined client as well as broadcasting
     // it to everyone. This prevents the Online panel from depending on event timing.
@@ -415,12 +600,17 @@ io.on('connection', (socket) => {
     io.emit('voice', voiceState());
   });
 
-  socket.on('history', (ch, cb) => cb && cb(text[ch] || []));
-
-  socket.on('message', ({ channel, body }) => {
+  socket.on('history', (ch, cb) => {
+    if (typeof cb !== 'function') return;
     const u = users.get(socket.id);
-    body = String(body || '').trim().slice(0, 2000);
-    if (!u || !text[channel] || !body) return;
+    cb(own(text, ch) ? text[ch].map((m) => outMsg(m, u)) : []);
+  });
+
+  socket.on('message', (arg) => {
+    const { channel, gif } = arg || {};
+    const u = users.get(socket.id);
+    const body = String((arg && arg.body) || '').trim().slice(0, 2000);
+    if (!u || !own(text, channel)) return;
     if (body.startsWith('/admin ')) { // never posted to chat
       if (u.role === 'owner') return;
       if (++u.tries > 5 || !crypto.timingSafeEqual(sha(body.slice(7).trim()), sha(ADMIN_PASSWORD)))
@@ -429,10 +619,93 @@ io.on('connection', (socket) => {
       return setRole(u, 'owner', 'Password accepted. You are now the Owner.')
         .catch((e) => { console.error(e); socket.emit('notice', 'Could not save your role. Try again.'); });
     }
-    post(channel, { id: socket.id, name: u.name, hue: u.hue, role: u.role, body, ts: Date.now() });
+    const att = gif ? gifAtt(gif) : null;
+    if (gif && !att) return socket.emit('notice', "That GIF couldn't be sent.");
+    if (!body && !att) return;
+    if (att && !cool(u, 'gif', 800)) return;
+    const cm = !att && body.match(/^\/([a-z]+)(?:\s+([\s\S]*))?$/i); // "/usr/bin" is not a command, "/roll" is
+    if (cm) return slash(u, channel, cm[1].toLowerCase(), (cm[2] || '').trim());
+    post(channel, { id: socket.id, name: u.name, hue: u.hue, role: u.role, body, ts: Date.now(), ...(att ? { att } : {}) });
     const aiMatch = body.match(/^!ai\s+([\s\S]+)/i) || body.match(/@ai\b[,:]?\s*([\s\S]+)/i);
     if (aiMatch && aiMatch[1].trim()) answerAI(u, channel, aiMatch[1].trim());
     if (body[0] === '!') botCmd(u, channel, body);
+  });
+
+  // A picture: { channel, body (caption), data (bytes), w, h, name }
+  socket.on('image', (arg, cb) => {
+    cb = typeof cb === 'function' ? cb : () => {};
+    const { channel, data, w, h, name } = arg || {};
+    const u = users.get(socket.id);
+    if (!u) return cb({ error: 'Join first.' });
+    if (!own(text, channel)) return cb({ error: 'Pick a channel first.' });
+    if (!Buffer.isBuffer(data) || !data.length) return cb({ error: 'No picture received.' });
+    if (data.length > IMG_MAX) return cb({ error: 'That picture is too large (max 6 MB).' });
+    const type = sniffImage(data); // judged by its bytes, never by the file name or the type the browser claims
+    if (!type) return cb({ error: 'Only PNG, JPEG, GIF and WebP pictures can be sent.' });
+    if (!cool(u, 'image', 3000)) return cb({ error: 'Slow down a little before sending another picture.' });
+    const now = Date.now();
+    u.upl = (u.upl || []).filter((x) => now - x.t < 600000);
+    if (u.upl.reduce((a, x) => a + x.n, 0) + data.length > 40 * 1024 * 1024)
+      return cb({ error: "You've sent a lot of pictures recently. Try again in a few minutes." });
+    u.upl.push({ t: now, n: data.length });
+    const id = saveImage(data, type);
+    post(channel, {
+      id: socket.id, name: u.name, hue: u.hue, role: u.role, ts: now,
+      body: String(arg.body || '').trim().slice(0, 500),
+      att: { kind: 'img', url: '/img/' + id, imgId: id, w: dim(w), h: dim(h), alt: String(name || 'Picture').slice(0, 100) },
+    });
+    cb({ ok: true });
+  });
+
+  socket.on('gif:search', async (q, cb) => {
+    cb = typeof cb === 'function' ? cb : () => {};
+    const u = users.get(socket.id);
+    if (!u) return cb({ error: 'Join first.' });
+    if (!GIPHY_KEY && !KLIPY_KEY) return cb({ error: "GIFs aren't set up on this server yet. The owner needs to add a GIPHY_API_KEY or KLIPY_API_KEY (see the README)." });
+    if (!cool(u, 'gifsearch', 400)) return cb({ error: 'Searching too fast. Try again in a moment.' });
+    try { cb({ items: await searchGifs(String(q || '').trim().slice(0, 60), u), provider: GIPHY_KEY ? 'GIPHY' : 'KLIPY' }); }
+    catch (e) { console.error('GIF search failed:', e.message); cb({ error: 'GIF search failed. Try again in a moment.' }); }
+  });
+
+  socket.on('react', (arg) => {
+    const { channel, mid, emoji } = arg || {};
+    const u = users.get(socket.id);
+    if (!u || !own(text, channel) || !REACTIONS.includes(emoji) || !cool(u, 'react', 120)) return;
+    const m = text[channel].find((x) => x.mid === mid);
+    if (!m) return;
+    m.rx = m.rx || {};
+    const key = ukey(u), cur = m.rx[emoji] || [], i = cur.indexOf(key);
+    if (i >= 0) cur.splice(i, 1);
+    else {
+      if (!cur.length && Object.keys(m.rx).filter((e) => m.rx[e].length).length >= 12)
+        return socket.emit('notice', 'That message already has the maximum number of different reactions.');
+      cur.push(key);
+    }
+    if (cur.length) m.rx[emoji] = cur; else delete m.rx[emoji];
+    emitRx(channel, m);
+  });
+
+  socket.on('poll:vote', (arg) => {
+    const { id, option } = arg || {};
+    const u = users.get(socket.id), p = polls.get(id);
+    if (!u || !p || p.closed || !Number.isInteger(option) || option < 0 || option >= p.opts.length || !cool(u, 'vote', 200)) return;
+    const key = ukey(u), had = p.opts.findIndex((o) => o.v.includes(key));
+    p.opts.forEach((o) => { const i = o.v.indexOf(key); if (i >= 0) o.v.splice(i, 1); });
+    if (had !== option) p.opts[option].v.push(key); // choosing your current option again removes your vote
+    emitPoll(p);
+  });
+  socket.on('poll:close', (id) => {
+    const u = users.get(socket.id), p = polls.get(id);
+    if (!u || !p || p.closed || (ukey(u) !== p.owner && !isMod(u.role))) return;
+    p.closed = true;
+    emitPoll(p);
+  });
+
+  // Soundboard: the sounds themselves are made in the browser; the server only relays which one to play.
+  socket.on('soundboard:play', (id) => {
+    const u = users.get(socket.id);
+    if (!u || !u.room || !SOUNDS.includes(id) || !cool(u, 'sb', 1500)) return;
+    io.to('v:' + u.room).emit('soundboard', { id, from: socket.id, name: u.name });
   });
 
   /* roles (right-click a user) */
@@ -474,7 +747,7 @@ io.on('connection', (socket) => {
   /* voice */
   socket.on('voice:join', (room, cb) => {
     const u = users.get(socket.id);
-    if (!u || !voice[room]) return;
+    if (!u || !own(voice, room)) return;
     leave();
     const peers = [...voice[room].keys()];
     voice[room].set(socket.id, u.name);
