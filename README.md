@@ -28,6 +28,12 @@ Examples:
 !ai spela ABBA Dancing Queen
 ```
 
+Jenny AI also understands what is shared in the channel (only when you address her, she never replies on her own):
+
+- **Pictures:** send a picture with `@AI what is this?` as the caption, or write `@AI ...` within the next few messages. She looks at the newest recent picture.
+- **GIFs:** she can't see the animation, only its title, so she reacts to that (`@AI what do you think of that GIF?`).
+- **Polls:** she sees each poll's question, options and current votes (`@AI which option is winning?`), and can create one: `@AI make a poll about where to eat: pizza, sushi, tacos`. You get the "Close poll" button for polls she makes for you.
+
 The default model is `gemini-3.1-flash-lite`. You can override it by setting `GEMINI_MODEL` on the server. The API key is only used by the server and is never sent to the browser. The AI receives a short excerpt of recent messages in the same channel as context. Requests have basic per-user and server-wide rate limits.
 
 Google's free tier has usage limits and may use submitted content to improve Google products. Check [Gemini API pricing and free-tier details](https://ai.google.dev/gemini-api/docs/pricing) before using it with private conversations.
