@@ -196,8 +196,8 @@ function pollView(p, u) {
 }
 // What a client sees: reactions and polls are summarised, and "mine" is specific to the viewer.
 function outMsg(m, u) {
-  const { rx, pollId, ...rest } = m;
-  const o = { ...rest, rx: rxView(m, u && ukey(u)) };
+  const { rx, pollId, uk, ...rest } = m; // uk (the author's key) never leaves the server
+  const o = { ...rest, rx: rxView(m, u && ukey(u)), mine: !!u && !!uk && uk === ukey(u) };
   const p = pollId && polls.get(pollId);
   if (p) o.poll = pollView(p, u);
   return o;
@@ -314,7 +314,7 @@ function rollDice(arg) {
 // Slash commands the server handles. Music, /gif, /sound, /help, /kick and /ban are handled in the browser.
 function slash(u, channel, name, arg) {
   const note = (t) => io.to(u.id).emit('notice', t);
-  const as = (extra) => ({ id: u.id, name: u.name, hue: u.hue, role: u.role, ts: Date.now(), ...extra });
+  const as = (extra) => ({ uk: ukey(u), id: u.id, name: u.name, hue: u.hue, role: u.role, ts: Date.now(), ...extra });
   const say2 = (suffix) => (((arg ? arg + ' ' : '') + suffix).slice(0, 2000));
   switch (name) {
     case 'me':
@@ -625,7 +625,7 @@ io.on('connection', (socket) => {
     if (att && !cool(u, 'gif', 800)) return;
     const cm = !att && body.match(/^\/([a-z]+)(?:\s+([\s\S]*))?$/i); // "/usr/bin" is not a command, "/roll" is
     if (cm) return slash(u, channel, cm[1].toLowerCase(), (cm[2] || '').trim());
-    post(channel, { id: socket.id, name: u.name, hue: u.hue, role: u.role, body, ts: Date.now(), ...(att ? { att } : {}) });
+    post(channel, { uk: ukey(u), id: socket.id, name: u.name, hue: u.hue, role: u.role, body, ts: Date.now(), ...(att ? { att } : {}) });
     const aiMatch = body.match(/^!ai\s+([\s\S]+)/i) || body.match(/@ai\b[,:]?\s*([\s\S]+)/i);
     if (aiMatch && aiMatch[1].trim()) answerAI(u, channel, aiMatch[1].trim());
     if (body[0] === '!') botCmd(u, channel, body);
@@ -650,7 +650,7 @@ io.on('connection', (socket) => {
     u.upl.push({ t: now, n: data.length });
     const id = saveImage(data, type);
     post(channel, {
-      id: socket.id, name: u.name, hue: u.hue, role: u.role, ts: now,
+      uk: ukey(u), id: socket.id, name: u.name, hue: u.hue, role: u.role, ts: now,
       body: String(arg.body || '').trim().slice(0, 500),
       att: { kind: 'img', url: '/img/' + id, imgId: id, w: dim(w), h: dim(h), alt: String(name || 'Picture').slice(0, 100) },
     });
@@ -683,6 +683,16 @@ io.on('connection', (socket) => {
     }
     if (cur.length) m.rx[emoji] = cur; else delete m.rx[emoji];
     emitRx(channel, m);
+  });
+
+  // Authors can delete their own messages; owners and admins can delete anyone's.
+  socket.on('delete', (arg) => {
+    const { channel, mid } = arg || {}, u = users.get(socket.id);
+    if (!u || !own(text, channel) || !cool(u, 'del', 200)) return;
+    const i = text[channel].findIndex((x) => x.mid === mid), m = text[channel][i];
+    if (!m || (!isMod(u.role) && m.uk !== ukey(u))) return;
+    text[channel].splice(i, 1); dropMsg(m);
+    io.emit('deleted', { channel, mid });
   });
 
   socket.on('poll:vote', (arg) => {

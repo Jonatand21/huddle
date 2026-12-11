@@ -46,6 +46,17 @@ Google's free tier has usage limits and may use submitted content to improve Goo
 
 When running on Render without `DATABASE_URL`, account registration is disabled rather than saving accounts to temporary storage. Guest access still works. Existing accounts that were only stored in Render's temporary `data/accounts.json` cannot be recovered after that file has been lost; users will need to register again once PostgreSQL is connected.
 
+## Pictures, GIFs, reactions, polls and commands
+
+- **Pictures:** click the picture button, paste from the clipboard, or drag a file into the chat. Add an optional caption, then press Enter. PNG, JPEG, GIF and WebP up to 6 MB (large photos are shrunk in the browser first). Click a picture to enlarge it. Pictures are kept in memory and disappear on restart.
+- **GIFs:** click **GIF** or type `/gif cats`. Needs `GIPHY_API_KEY` or `KLIPY_API_KEY` on the server (`GIF_RATING` optional, default `pg-13`).
+- **Reactions:** hover a message and click the smiley, then click a reaction chip to add or remove yours.
+- **Delete:** authors can delete their own messages; owners and admins can delete any.
+- **Soundboard:** in a voice channel, click the note button or type `/sound airhorn`. Sounds: airhorn, rimshot, trombone, tada, boing, ding, drumroll, womp.
+- **Links** in messages are clickable.
+
+Slash commands (type `/` to see suggestions, `/help` lists them): `/me`, `/shrug`, `/tableflip`, `/unflip`, `/flip`, `/roll 2d6`, `/poll "Question" "A" "B"`, `/gif`, `/sound`, and for owners and admins `/kick name` and `/ban name`.
+
 ## Roles
 
 Every user has one of four roles: **Owner**, **Admin**, **User** (default) or **Bot**. Owners and admins show a badge next to their name in the Online list, voice channels and chat, and can kick and ban.
@@ -58,13 +69,10 @@ Every user has one of four roles: **Owner**, **Admin**, **User** (default) or **
 
 When someone mutes their microphone, a muted-mic icon appears next to them in the voice channel list and the Online list, and next to your own name when you are the one muted.
 
-## Read aloud
-
-Hover a message in the chat and press the speaker button to have it read out loud. Press it again to stop. It uses your browser's built-in speech, so it needs no API key and nothing is sent to the server. The language (Swedish or English) is guessed from the message, and the voices available depend on your device and browser. Links are read as "link".
-
 ## Other server settings
 
 - `PORT` (defaults to `3000`; Render supplies this automatically)
 - `ADMIN_PASSWORD` (set this in Render Environment; otherwise a temporary password is printed at startup)
 - `SESSION_SECRET` (set a stable random value in Render Environment so logins survive server restarts)
+- `GIPHY_API_KEY` or `KLIPY_API_KEY` (enables the GIF picker)
 - `DATABASE_URL` (PostgreSQL connection string; required for persistent account registration on Render)
