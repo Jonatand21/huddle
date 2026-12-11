@@ -59,6 +59,7 @@ When running on Render without `DATABASE_URL`, account registration is disabled 
 - **Reactions:** hover a message and click the smiley, then click a reaction chip to add or remove yours.
 - **Delete:** authors can delete their own messages; owners and admins can delete any.
 - **Soundboard:** in a voice channel, click the note button or type `/sound airhorn`. Sounds: airhorn, rimshot, trombone, tada, boing, ding, drumroll, womp.
+- **Profile picture:** open **Settings** (the sliders button at the bottom left) and choose a picture under **Profile picture**. Your browser crops it to a square and shrinks it to 256 pixels, then it shows next to your name in chat, in the Online list and in voice channels. Use **Remove** to go back to your letter avatar. Guests keep their picture until they leave.
 - **Links** in messages are clickable.
 - **Typing:** other people in the channel see "Ada is typing…" under the messages. When you ask Jenny AI something, everyone in the channel sees "Jenny is thinking…" until the answer arrives.
 
@@ -77,9 +78,13 @@ In a voice channel, click the robot button to let Jenny listen to **your** micro
 - Replies use the same `GEMINI_API_KEY` and rate limits as `@AI`. The recognition language is chosen in Settings.
 - Use headphones if you can: speakers can make other people's microphones pick up Jenny's voice.
 
+## Themes
+
+The button at the top of the channel list opens the theme list. Pick **Midnight**, **Forest**, **Ocean**, **Dusk**, **Ember**, **Lavender** or **Daylight** (light mode). The three small dots show each theme's main colours. The theme is saved on this device only, so each device can use its own. Use the arrow keys and Enter, or Escape to close the list, if you use a keyboard.
+
 ## Saved settings
 
-Signed-in accounts keep these on the server (in the `accounts` table), so they follow you to other devices: display name, avatar colour, echo and noise options, microphone mute (you join voice muted if you left it muted), music volume, people you muted and their volume, sound effects, and Jenny's recognition language. The first time an account signs in, whatever the device already had is uploaded. Guests keep them on that device only. Theme is always per device. "Let Jenny listen" is never saved.
+Signed-in accounts keep these on the server (in the `accounts` table), so they follow you to other devices: display name, profile picture, avatar colour, echo and noise options, microphone mute (you join voice muted if you left it muted), music volume, people you muted and their volume, sound effects, and Jenny's recognition language. The first time an account signs in, whatever the device already had is uploaded. Guests keep them on that device only. Theme is always per device. "Let Jenny listen" is never saved.
 
 ## Saved messages
 

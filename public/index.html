@@ -10,12 +10,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>
 try {
-  const saved = localStorage.getItem('huddle-theme'), theme = saved === 'dark' ? 'midnight' : saved;
-  if (theme) document.documentElement.dataset.theme = theme;
+  const t = localStorage.getItem('huddle-theme');
+  if (t) document.documentElement.dataset.theme = t === 'dark' ? 'midnight' : t; // 'dark' was the old name
 } catch {}
 </script>
 <style>
 :root{--bg0:#0d1721;--bg1:#132030;--bg2:#192a3b;--bg3:#213447;--line:#243548;--line2:#30465c;--tx:#eaf1f8;--dim:#8ba2b8;--acc:#5fd3b3;--warn:#f2c14e;--bad:#ef6f6c;--r-owner:#f2c14e;--r-admin:#ef7d78;--r-user:#8ba2b8;--r-bot:#9aa5ff;--nl:70%;--radius:8px;--shadow:0 0 0 1px rgba(255,255,255,.03) inset,0 10px 30px rgba(0,0,0,.42)}
+html[data-theme="light"]{--bg0:#edf4f9;--bg1:#f8fbfe;--bg2:#e5eff6;--bg3:#d8e6f0;--line:#c5d7e4;--line2:#adc3d4;--tx:#102b40;--dim:#557187;--acc:#00a0bd;--warn:#946000;--bad:#c63d50;--r-owner:#946000;--r-admin:#c63d50;--r-user:#557187;--r-bot:#4a4fd0;--nl:34%;--shadow:0 10px 30px rgba(16,43,64,.16)}
 *{box-sizing:border-box;margin:0;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 html,body{height:100%}
 body{font:15px/1.45 'Bricolage Grotesque',system-ui,sans-serif;background:var(--bg0);color:var(--tx);display:flex;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
@@ -36,7 +37,7 @@ input::placeholder{color:var(--dim);opacity:.8}
 .go:active{transform:translateY(1px)}
 #side{width:252px;background:var(--bg1);border-right:1px solid var(--line);display:flex;flex-direction:column;flex:none}
 #side header{padding:0 16px;min-height:56px;font-weight:800;font-size:21px;letter-spacing:-.7px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}
-.theme-switch{display:flex;align-items:center;gap:5px;padding:0 7px;border:1px solid var(--line);border-radius:10px;color:var(--tx);flex:none;transition:background .12s,border-color .12s}
+.theme-switch{display:flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--line);border-radius:7px;color:var(--tx);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;flex:none;transition:background .12s,border-color .12s}
 .theme-switch:hover{background:var(--bg2);border-color:var(--line2)}
 #chans{flex:1;overflow:auto;padding:6px 8px 10px}
 .grp{color:var(--dim);font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;padding:14px 10px 6px}
@@ -53,7 +54,7 @@ input::placeholder{color:var(--dim);opacity:.8}
 .talk .av{box-shadow:0 0 0 2px var(--bg1),0 0 0 4px var(--acc)}
 #vp{display:none;padding:10px 12px;border-top:1px solid var(--line);background:var(--bg0)}
 #vp.on{display:block}
-#vp b{color:var(--link);font-size:13px;font-weight:700}
+#vp b{color:var(--acc);font-size:13px;font-weight:700}
 #vp div{display:flex;gap:6px;margin-top:6px;justify-content:space-between;align-items:center}
 #vp span{color:var(--dim);font-size:13px}
 .pill{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-size:13px;font-weight:500;transition:background .1s,border-color .1s}
@@ -110,10 +111,10 @@ html[data-theme="light"] #main{background-image:linear-gradient(rgba(0,116,157,.
 #ctx .rdot.admin{--rc:var(--r-admin)}
 #ctx .rdot.bot{--rc:var(--r-bot)}
 #ctx .rname{flex:1}
-#ctx .rtick{color:var(--link);display:inline-grid}
+#ctx .rtick{color:var(--acc);display:inline-grid}
 #ctx button[aria-checked="true"]{font-weight:700}
 .m.bot .who{color:var(--warn)}
-.mention{color:var(--link);background:rgba(95,211,179,.14);border-radius:4px;padding:0 3px;font-weight:600}
+.mention{color:var(--acc);background:rgba(95,211,179,.14);border-radius:4px;padding:0 3px;font-weight:600}
 html[data-theme="light"] .mention{background:rgba(0,160,189,.12)}
 .mention.me{color:var(--warn);background:rgba(242,193,78,.2)}
 html[data-theme="light"] .mention.me{background:rgba(148,96,0,.12)}
@@ -159,7 +160,7 @@ html[data-theme="light"] .badge{color:#fff}
 #main{position:relative}
 #main.drop::after{content:'Drop a picture to send it';position:absolute;inset:8px;z-index:7;display:grid;place-items:center;border:2px dashed var(--acc);border-radius:14px;background:color-mix(in srgb,var(--bg0) 80%,transparent);font-weight:700;font-size:20px;pointer-events:none}
 .m{position:relative}
-.m a,.m .lnk{color:var(--link);text-decoration:underline;text-underline-offset:2px}
+.m a,.m .lnk{color:var(--acc);text-decoration:underline;text-underline-offset:2px}
 .m .lnk{font:inherit;padding:0}
 .m p.act{font-style:italic;color:var(--dim)}
 .att{display:block;max-width:min(360px,100%);max-height:320px;width:auto;height:auto;border-radius:10px;margin-top:4px;cursor:zoom-in;background:var(--bg1)}
@@ -201,18 +202,15 @@ html[data-theme="light"] .badge{color:#fff}
 .pill[hidden]{display:none}
 .pill.ic.on{background:var(--acc);border-color:var(--acc);color:#06241c}
 #vp div{flex-wrap:wrap}#vp div>span:first-child{flex:1 0 100%}#vp div>span:last-child{display:flex;gap:6px;flex-wrap:wrap}
-.lst{display:inline-grid;color:var(--link);flex:none}
+.lst{display:inline-grid;color:var(--acc);flex:none}
 select{background:var(--bg0);border:1px solid var(--line);border-radius:var(--radius);padding:11px 13px;width:100%}
 .say{display:grid;place-items:center;width:26px;height:26px;border-radius:6px;color:var(--dim);transition:background .1s,color .1s}
-.say:hover{background:var(--bg3);color:var(--tx)}.say.on{color:var(--link)}
+.say:hover{background:var(--bg3);color:var(--tx)}.say.on{color:var(--acc)}
 .tb:has(.say.on){opacity:1}
 
 /* ---------- polish pass: depth, spacing and type ---------- */
-:root{--bg0:#0a0f16;--bg1:#0f1721;--bg2:#131c27;--bg3:#1a2531;--line:#1f2c39;--line2:#2c3e4f;--tx:#e9f0f7;--dim:#8b9fb4;--acc:#5eeac6;--link:#5eeac6;--acc2:#4bb8ff;--warn:#f5c76a;--bad:#f2706d;--radius:10px;--radius-lg:14px;--grad:linear-gradient(135deg,var(--acc),var(--acc2));--shadow:0 1px 0 rgba(255,255,255,.03) inset,0 16px 40px rgba(0,0,0,.45)}
-[data-theme="light"]{--bg0:#eef3f8;--bg1:#ffffff;--bg2:#f7fafd;--bg3:#e8eff6;--line:#dbe5ee;--line2:#c3d3e1;--tx:#0f2436;--dim:#5a7186;--acc:#00a3b8;--link:#00707f;--acc2:#3b7bff;--warn:#8a5b00;--bad:#c63d50;--r-owner:#8a5b00;--r-admin:#c63d50;--r-user:#5b7387;--r-bot:#4149c9;--nl:34%;--grad:linear-gradient(135deg,var(--acc),var(--acc2));--shadow:0 1px 0 rgba(255,255,255,.6) inset,0 18px 40px rgba(16,43,64,.14)}
-[data-theme="forest"]{--bg0:#07120d;--bg1:#0b1812;--bg2:#0e1f17;--bg3:#142a1f;--line:#1a3326;--line2:#274a37;--tx:#e9f6ee;--dim:#8fb5a1;--acc:#71e6a8;--link:#71e6a8;--acc2:#46d3c0;--warn:#f3ce74;--bad:#ef8484;--nl:74%;--grad:linear-gradient(135deg,var(--acc),var(--acc2));--shadow:0 1px 0 rgba(255,255,255,.03) inset,0 16px 40px rgba(0,0,0,.45)}
-[data-theme="ocean"]{--bg0:#050f1c;--bg1:#08182a;--bg2:#0b2034;--bg3:#102b45;--line:#14324c;--line2:#21496b;--tx:#e8f2fd;--dim:#8cadcb;--acc:#5cc8ff;--link:#5cc8ff;--acc2:#7b8cff;--warn:#ffd479;--bad:#ff8484;--nl:74%;--grad:linear-gradient(135deg,var(--acc),var(--acc2));--shadow:0 1px 0 rgba(255,255,255,.03) inset,0 16px 40px rgba(0,0,0,.5)}
-[data-theme="dusk"]{--bg0:#120b1a;--bg1:#180f22;--bg2:#1e132b;--bg3:#281a38;--line:#332043;--line2:#4a3160;--tx:#f6ecfb;--dim:#b9a2cb;--acc:#ffa3c9;--link:#ffa3c9;--acc2:#b18bff;--warn:#ffd59a;--bad:#ff9292;--nl:75%;--grad:linear-gradient(135deg,var(--acc),var(--acc2));--shadow:0 1px 0 rgba(255,255,255,.03) inset,0 16px 40px rgba(0,0,0,.5)}
+:root{--bg0:#0a0f16;--bg1:#0f1721;--bg2:#131c27;--bg3:#1a2531;--line:#1f2c39;--line2:#2c3e4f;--tx:#e9f0f7;--dim:#8b9fb4;--acc:#5eeac6;--acc2:#4bb8ff;--warn:#f5c76a;--bad:#f2706d;--radius:10px;--radius-lg:14px;--grad:linear-gradient(135deg,var(--acc),var(--acc2));--shadow:0 1px 0 rgba(255,255,255,.03) inset,0 16px 40px rgba(0,0,0,.45)}
+html[data-theme="light"]{--bg0:#eef3f8;--bg1:#ffffff;--bg2:#f7fafd;--bg3:#e8eff6;--line:#dbe5ee;--line2:#c3d3e1;--tx:#0f2436;--dim:#5a7186;--acc:#00a3b8;--acc2:#3b7bff;--warn:#8a5b00;--bad:#c63d50;--nl:34%;--shadow:0 1px 0 rgba(255,255,255,.6) inset,0 18px 40px rgba(16,43,64,.14)}
 body{background:radial-gradient(900px 520px at 8% -12%,color-mix(in srgb,var(--acc) 11%,transparent),transparent 62%),radial-gradient(760px 460px at 100% -6%,color-mix(in srgb,var(--acc2) 10%,transparent),transparent 58%),var(--bg0);background-attachment:fixed}
 html[data-theme="light"] body{background:radial-gradient(900px 520px at 8% -12%,rgba(0,163,184,.16),transparent 60%),radial-gradient(760px 460px at 100% -6%,rgba(59,123,255,.12),transparent 58%),var(--bg0)}
 ::-webkit-scrollbar{width:11px;height:11px}
@@ -238,19 +236,6 @@ html[data-theme="light"] body{background:radial-gradient(900px 520px at 8% -12%,
 #side header>span:first-child::before{content:'H';display:grid;place-items:center;width:27px;height:27px;border-radius:9px;flex:none;background:var(--grad);color:#04231b;font-size:15px;font-weight:800;letter-spacing:-.5px;box-shadow:0 6px 16px color-mix(in srgb,var(--acc) 32%,transparent)}
 .theme-switch{width:34px;height:34px;padding:0;justify-content:center;border-radius:10px;border-color:var(--line);color:var(--dim)}
 .theme-switch:hover{color:var(--tx)}
-.dots[data-theme="midnight"]{--bg0:#0a0f16;--bg2:#131c27;--acc:#5eeac6}
-.theme-switch .tsw{width:16px;height:16px;border-radius:50%;background:conic-gradient(from 0deg,var(--bg0) 0 50%,var(--acc) 0);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tx) 25%,transparent)}
-.theme-switch .chev{width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);opacity:.65;flex:none}
-#side header{position:relative}
-#themepop{position:absolute;top:calc(100% + 8px);left:10px;z-index:22;width:200px;padding:7px;border-radius:14px;border:1px solid var(--line2);background:color-mix(in srgb,var(--bg1) 94%,transparent);backdrop-filter:blur(18px) saturate(120%);box-shadow:var(--shadow);display:none}
-#themepop.on{display:grid;gap:2px}
-#themepop button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:9px;text-align:left;font-size:13.5px;font-weight:500}
-#themepop button:hover,#themepop button:focus-visible{background:color-mix(in srgb,var(--bg3) 72%,transparent)}
-#themepop .dots{display:flex;gap:3px;flex:none}
-#themepop .dots i{display:block;width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tx) 22%,transparent)}
-#themepop .tn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#themepop .tick{color:var(--link);font-weight:700;width:12px;text-align:center;visibility:hidden}
-#themepop [aria-selected="true"] .tick{visibility:visible}
 #chans{padding:8px 10px 12px}
 .grp{padding:16px 10px 7px;font-size:10.5px;letter-spacing:.12em}
 .ch{gap:10px;padding:8px 10px;border-radius:9px;font-weight:500}
@@ -337,6 +322,35 @@ html[data-theme="light"] body{background:radial-gradient(900px 520px at 8% -12%,
   #vp{padding:10px}
 }
 @media(prefers-reduced-motion:reduce){#side,#users{transition:none}}
+/* profile pictures */
+.av{overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+.picrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.picrow .av{width:46px;height:46px;font-size:18px}
+
+/* ---------- themes: the button and its list ---------- */
+:root{--link:#7fe9d0}
+#side header{position:relative}
+#theme{gap:4px}
+#theme .tsw{width:15px;height:15px;border-radius:5px;background:var(--grad);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);flex:none}
+#theme .chev{width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translate(-1px,-1px);flex:none;opacity:.75}
+#theme[aria-expanded="true"] .chev{transform:rotate(225deg) translate(-2px,-2px)}
+#themepop{position:absolute;left:9px;right:9px;top:calc(100% - 5px);z-index:21;display:none;flex-direction:column;gap:1px;padding:6px;background:var(--bg1);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--shadow)}
+#themepop.on{display:flex}
+#themepop button{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;color:var(--tx);text-align:left;font-size:13.5px}
+#themepop button:hover{background:var(--bg3)}
+#themepop button[aria-selected="true"]{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+#themepop .dots{display:flex;gap:2px;flex:none}
+#themepop .dots i{width:10px;height:10px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.28)}
+#themepop .tn{flex:1;font-weight:600;white-space:nowrap}
+#themepop .tick{display:grid;place-items:center;color:var(--acc);opacity:0;flex:none}
+#themepop button[aria-selected="true"] .tick{opacity:1}
+html[data-theme="forest"]{--bg0:#07120e;--bg1:#0b1a14;--bg2:#0f241b;--bg3:#163226;--line:#1d3a2d;--line2:#2a4f3e;--tx:#e8f5ee;--dim:#8fb0a2;--acc:#63d98f;--acc2:#3fb6a8;--warn:#f3c96b;--bad:#f0706c;--link:#7fe9a8;--nl:76%}
+html[data-theme="ocean"]{--bg0:#061018;--bg1:#0a1a28;--bg2:#0d2233;--bg3:#133048;--line:#1a3a52;--line2:#26506c;--tx:#e6f1fa;--dim:#86a6bf;--acc:#4cc8f5;--acc2:#4f7dff;--warn:#f4c76a;--bad:#f07a78;--link:#7ad4ff;--nl:76%}
+html[data-theme="dusk"]{--bg0:#120a18;--bg1:#1a0f22;--bg2:#23142e;--bg3:#2e1b3c;--line:#38204a;--line2:#4a2c60;--tx:#f2e9f8;--dim:#ab93bd;--acc:#c58cff;--acc2:#ff7bb0;--warn:#f5c76a;--bad:#f2708f;--link:#d3a6ff;--nl:78%}
+html[data-theme="ember"]{--bg0:#150b07;--bg1:#1e100a;--bg2:#2a1610;--bg3:#382018;--line:#41261b;--line2:#5a3626;--tx:#fdf0e8;--dim:#c1a091;--acc:#ff9a5a;--acc2:#ff6b6b;--warn:#ffd166;--bad:#ff6b6b;--link:#ffb385;--nl:80%}
+html[data-theme="lavender"]{--bg0:#0e0d18;--bg1:#16152a;--bg2:#1e1c38;--bg3:#272445;--line:#302c54;--line2:#423c70;--tx:#efedfb;--dim:#a59fc4;--acc:#a99bff;--acc2:#7cc8ff;--warn:#f5c76a;--bad:#f27a94;--link:#bfb3ff;--nl:78%}
+html[data-theme="light"]{--link:#007a8a}
 </style>
 </head>
 <body>
@@ -380,6 +394,11 @@ html[data-theme="light"] body{background:radial-gradient(900px 520px at 8% -12%,
   <p class="hint" id="acct"></p>
   <label class="acc-only">Display name<input id="sn" maxlength="24"></label>
   <label class="acc-only">Avatar color<input id="sc" type="range" min="0" max="359"></label>
+  <label>Profile picture
+    <span class="picrow"><span class="av" id="scav"></span><button type="button" class="pill" id="scpick">Choose picture</button><button type="button" class="pill" id="scremove" hidden>Remove</button></span>
+  </label>
+  <p class="hint">A square picture looks best. Your browser shrinks it to 256 pixels, and it shows in chat, in the Online list and in voice channels. Signed-in accounts keep it on every device.</p>
+  <input type="file" id="scfile" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
   <label class="chk"><input id="se" type="checkbox">Echo cancellation</label>
   <label class="chk"><input id="sx" type="checkbox">Noise suppression</label>
   <p class="hint">Microphone options apply the next time you join a voice channel.</p>
@@ -656,14 +675,20 @@ const JENNY = (() => {
 })();
 let jennySrc = JENNY;
 { const probe = new Image(); probe.onload = () => { jennySrc = 'jenny.png'; }; probe.src = 'jenny.png'; } // use your own public/jenny.png if present
-function avatar(name, bot, hue) {
+function avatar(name, bot, hue, av) {
   const s = document.createElement('span');
   if (bot) {
     s.className = 'av bot';
     const i = new Image(); i.alt = ''; i.src = jennySrc;
     s.append(i); return s;
   }
-  s.className = 'av'; s.textContent = name[0].toUpperCase(); s.style.background = color(name, hue);
+  s.className = 'av';
+  if (av) { // a picture the person uploaded
+    s.style.background = color(name, hue);
+    const i = new Image(); i.alt = ''; i.src = av; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer';
+    s.append(i); return s;
+  }
+  s.textContent = name[0].toUpperCase(); s.style.background = color(name, hue);
   return s;
 }
 /* ---------- login ---------- */
@@ -705,23 +730,25 @@ $('#lf').onsubmit = async e => {
 socket.on('joinerr', m => { if (token && /session/.test(m)) keep(null); $('#err').textContent = m; });
 if (token) api('/api/me').then(j => { Object.assign(prefs, j.settings); applyServer(j.settings); joinWith({ token }); }).catch(() => keep(null));
 
-function setMe(name, hue) {
+let myAv = null; // my profile picture, as an image address
+function setMe(name, hue, av) {
   myName = name; $('#mename').textContent = name;
-  $('#meav').replaceWith(Object.assign(avatar(name, false, hue), { id: 'meav' }));
+  if (av !== undefined) myAv = av;
+  $('#meav').replaceWith(Object.assign(avatar(name, false, hue, myAv), { id: 'meav' }));
 }
 socket.on('init', d => {
   me = d.id; textCh = d.text; voiceSt = d.voice; account = d.account;
   $('#login')?.remove(); // already gone after a reconnect
   prevOnline = null; vSeen = null; banList = []; modLog = []; unread = {}; mentions = {};
   myRole = d.role || 'user'; isAdmin = !!d.admin; RX = d.reactions || RX; gifOK = !!d.gifs;
-  setMe(d.name, d.hue);
+  setMe(d.name, d.hue, d.av);
   renderMeStatus();
   renderChans(); openChannel('general');
   // Ask for a fresh snapshot after initialization, so the Online panel is populated
   // even if the initial broadcast happened before this client finished joining.
   socket.emit('get-online');
 });
-socket.on('profile', p => setMe(p.name, p.hue));
+socket.on('profile', p => { setMe(p.name, p.hue, p.av); showPic(); });
 
 /* ---------- sidebar ---------- */
 function renderChans() {
@@ -745,7 +772,7 @@ function renderChans() {
     members.forEach(m => {
       const d = document.createElement('div'); d.className = 'vm'; d.dataset.uid = m.id; d.dataset.who = m.id; d.dataset.wname = m.name;
       bindUserContextMenu(d, m.id, m.name);
-      d.append(avatar(m.name, m.bot, m.hue), Object.assign(document.createElement('span'), { className: 'nm', textContent: m.name }));
+      d.append(avatar(m.name, m.bot, m.hue, m.av), Object.assign(document.createElement('span'), { className: 'nm', textContent: m.name }));
       const badge = m.bot ? roleBadge('bot') : roleBadge(m.role);
       if (badge) d.append(badge);
       if (m.muted) d.append(micOffIcon(m.name));
@@ -862,7 +889,7 @@ function addMsg(m) {
   if (m.att) body.append(attEl(m.att, box, stick));
   if (m.poll) body.append(pollEl(m.poll));
   if (m.mid) { const rx = Object.assign(document.createElement('div'), { className: 'rxs' }); drawRx(rx, m.mid, m.rx || []); body.append(rx); }
-  d.append(avatar(m.name, m.bot, m.hue), body);
+  d.append(avatar(m.name, m.bot, m.hue, m.av), body);
   if (m.mid) d.append(toolbar(m));
   box.append(d); last = m.action ? null : m;
   if (stick) box.scrollTop = box.scrollHeight;
@@ -1171,7 +1198,7 @@ function renderOnline() {
   [...onlineList].sort((a, b) => (ROLE_RANK[a.role] ?? 2) - (ROLE_RANK[b.role] ?? 2) || a.name.localeCompare(b.name)).forEach(u => {
     const d = document.createElement('div'); d.className = 'vm';
     d.dataset.who = u.id; d.dataset.wname = u.name; bindUserContextMenu(d, u.id, u.name);
-    d.append(avatar(u.name, false, u.hue), Object.assign(document.createElement('span'), { className: 'nm', textContent: u.name }));
+    d.append(avatar(u.name, false, u.hue, u.av), Object.assign(document.createElement('span'), { className: 'nm', textContent: u.name }));
     const badge = roleBadge(u.role); if (badge) d.append(badge);
     if (muteOf(u.id)) d.append(micOffIcon(u.name));
     if (isAdmin && u.id !== me && !u.admin) {
@@ -1217,20 +1244,24 @@ $('#rj').onclick = () => location.reload();
 
 /* ---------- settings ---------- */
 function setVol(v) { vol = v / 100; mp.volume = vol; yt && yt.setVolume && yt.setVolume(vol * 100); }
+/* ---------- themes ---------- */
 const THEMES = [
-  { id: 'midnight', name: 'Midnight' },
-  { id: 'forest', name: 'Forest' },
-  { id: 'ocean', name: 'Ocean' },
-  { id: 'dusk', name: 'Dusk' },
-  { id: 'light', name: 'Daylight' },
+  { id: 'midnight', name: 'Midnight', dots: ['#0a0f16', '#131c27', '#5eeac6'] },
+  { id: 'forest',   name: 'Forest',   dots: ['#07120e', '#0f241b', '#63d98f'] },
+  { id: 'ocean',    name: 'Ocean',    dots: ['#061018', '#0d2233', '#4cc8f5'] },
+  { id: 'dusk',     name: 'Dusk',     dots: ['#120a18', '#23142e', '#c58cff'] },
+  { id: 'ember',    name: 'Ember',    dots: ['#150b07', '#2a1610', '#ff9a5a'] },
+  { id: 'lavender', name: 'Lavender', dots: ['#0e0d18', '#1e1c38', '#a99bff'] },
+  { id: 'light',    name: 'Daylight', dots: ['#eef3f8', '#f7fafd', '#00a3b8'] },
 ];
 function setTheme(id, save = true) {
   const t = THEMES.find(x => x.id === id) || THEMES[0];
   document.documentElement.dataset.theme = t.id;
-  $('#theme').title = 'Theme: ' + t.name; $('#theme').setAttribute('aria-label', 'Theme: ' + t.name + '. Change theme');
-  document.querySelectorAll('#themepop button').forEach(b => {
-    const on = b.dataset.t === t.id;
-    b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;   // one tab stop; arrow keys move
+  const b = $('#theme');
+  b.title = 'Theme: ' + t.name; b.setAttribute('aria-label', 'Theme: ' + t.name + '. Change theme');
+  document.querySelectorAll('#themepop button').forEach(x => {
+    const on = x.dataset.t === t.id;
+    x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; // one tab stop; the arrow keys move
   });
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg0').trim();
@@ -1246,8 +1277,8 @@ function openThemes(open) {
   THEMES.forEach(t => {
     const b = document.createElement('button'); b.type = 'button'; b.dataset.t = t.id; b.setAttribute('role', 'option');
     const dots = document.createElement('span'); dots.className = 'dots'; dots.dataset.theme = t.id;
-    ['var(--bg0)', 'var(--bg2)', 'var(--acc)'].forEach(c => { const i = document.createElement('i'); i.style.background = c; dots.append(i); });
-    const tick = document.createElement('span'); tick.className = 'tick'; tick.textContent = '✓'; tick.setAttribute('aria-hidden', 'true');
+    t.dots.forEach(c => { const i = document.createElement('i'); i.style.background = c; dots.append(i); }); // the theme's own colours
+    const tick = document.createElement('span'); tick.className = 'tick'; tick.innerHTML = TICK; tick.setAttribute('aria-hidden', 'true');
     b.append(dots, Object.assign(document.createElement('span'), { className: 'tn', textContent: t.name }), tick);
     b.onclick = () => { setTheme(t.id); openThemes(false); $('#theme').focus(); };
     pop.append(b);
@@ -1291,9 +1322,47 @@ $('#gear').onclick = () => {
   $('#se').checked = prefs.echo; $('#sx').checked = prefs.noise; $('#serr').textContent = '';
   $('#ssn').checked = sound.on; $('#ssv').value = sound.vol; $('#svl').value = vlang();
   $('#so').textContent = account ? 'Sign out' : 'Sign in';
+  showPic();
   showSettings(true);
 };
 $('#sk').onclick = () => showSettings(false);
+
+/* ---------- profile picture ---------- */
+function showPic() {
+  const old = $('#scav'); if (!old) return;
+  const el = avatar(myName || '?', false, prefs.hue ?? hueOf(myName || '?'), myAv);
+  el.id = 'scav';
+  old.replaceWith(el);
+  $('#scremove').hidden = !myAv;
+}
+async function picBytes(file) { // a square 256 px JPEG keeps the picture small
+  const bmp = await createImageBitmap(file).catch(() => null);
+  if (!bmp) return null;
+  const side = Math.min(bmp.width, bmp.height);
+  const c = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
+  c.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 256, 256);
+  bmp.close?.();
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
+  return blob ? blob.arrayBuffer() : null;
+}
+$('#scpick').onclick = () => $('#scfile').click();
+$('#scfile').onchange = async () => {
+  const f = $('#scfile').files[0]; $('#scfile').value = '';
+  if (!f) return;
+  if (!/^image\//.test(f.type)) return toast('Pick a PNG, JPEG, GIF or WebP picture.');
+  const buf = await picBytes(f);
+  if (!buf) return toast('Could not read that picture.');
+  socket.emit('avatar', buf, r => {
+    if (r && r.error) return toast(r.error);
+    toast('Profile picture updated.');
+    showPic();
+  });
+};
+$('#scremove').onclick = () => socket.emit('avatar', null, r => {
+  if (r && r.error) return toast(r.error);
+  toast('Profile picture removed.');
+  showPic();
+});
 const previewSound = () => playSound('msg', { on: $('#ssn').checked, vol: +$('#ssv').value }); // let people hear the change
 $('#ssn').addEventListener('change', previewSound); $('#ssv').addEventListener('change', previewSound);
 $('#so').onclick = () => {

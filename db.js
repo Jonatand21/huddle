@@ -7,9 +7,16 @@ const onRender = process.env.RENDER === 'true';
 const FILE = path.join(__dirname, 'data', 'accounts.json');
 const key = (n) => String(n).toLowerCase();
 const CHAT = path.join(__dirname, 'data', 'chat.json');
+const MOD = path.join(__dirname, 'data', 'mod.json');
 let pool = null;
 let mem = {};
 let chat = { msgs: {}, polls: {} }; // development only (no database): mid -> { channel, msg }, id -> poll
+let mod = { bans: [], log: [] }; // development only (no database): bans and the moderation log
+const saveMod = () => {
+  fs.mkdirSync(path.dirname(MOD), { recursive: true });
+  fs.writeFileSync(MOD + '.tmp', JSON.stringify(mod));
+  fs.renameSync(MOD + '.tmp', MOD);
+};
 const saveChat = () => {
   fs.mkdirSync(path.dirname(CHAT), { recursive: true });
   fs.writeFileSync(CHAT + '.tmp', JSON.stringify(chat));
@@ -34,6 +41,11 @@ exports.init = async () => {
     await pool.query(`CREATE TABLE IF NOT EXISTS messages (mid BIGINT PRIMARY KEY, channel TEXT NOT NULL, data JSONB NOT NULL)`);
     await pool.query(`CREATE TABLE IF NOT EXISTS polls (id INT PRIMARY KEY, data JSONB NOT NULL)`);
     await pool.query(`CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, type TEXT NOT NULL, data BYTEA NOT NULL)`);
+    // Pictures get an upload time, so old ones that no message uses can be removed.
+    await pool.query(`ALTER TABLE images ADD COLUMN IF NOT EXISTS at BIGINT NOT NULL DEFAULT 0`);
+    // Bans and the moderation log also survive a restart.
+    await pool.query(`CREATE TABLE IF NOT EXISTS bans (ip TEXT PRIMARY KEY, id BIGSERIAL, name TEXT NOT NULL, at BIGINT NOT NULL DEFAULT 0)`);
+    await pool.query(`CREATE TABLE IF NOT EXISTS modlog (id BIGSERIAL PRIMARY KEY, at BIGINT NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL, note TEXT)`);
     console.log('Accounts and chat history: using Postgres.');
   } else if (onRender) {
     // Render service filesystems are ephemeral unless a persistent disk is mounted.
@@ -42,6 +54,9 @@ exports.init = async () => {
   } else {
     try { mem = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch {}
     try { chat = JSON.parse(fs.readFileSync(CHAT, 'utf8')); } catch {}
+    try { mod = JSON.parse(fs.readFileSync(MOD, 'utf8')); } catch {}
+    mod.bans = Array.isArray(mod.bans) ? mod.bans : [];
+    mod.log = Array.isArray(mod.log) ? mod.log : [];
     console.log('Accounts: using local data/accounts.json (development only).');
   }
 };
@@ -104,13 +119,54 @@ exports.delPoll = async (id) => {
   if (pool) return void (await pool.query('DELETE FROM polls WHERE id = $1', [id]));
   if (dev()) { delete chat.polls[id]; saveChat(); }
 };
-exports.saveImage = async (id, type, buf) => { if (pool) await pool.query('INSERT INTO images (id, type, data) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING', [id, type, buf]); };
+exports.saveImage = async (id, type, buf) => { if (pool) await pool.query('INSERT INTO images (id, type, data, at) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING', [id, type, buf, Date.now()]); };
 exports.getImage = async (id) => {
   if (!pool) return null;
   const r = await pool.query('SELECT type, data FROM images WHERE id = $1', [id]);
   return r.rows[0] ? { type: r.rows[0].type, buf: r.rows[0].data } : null;
 };
 exports.delImage = async (id) => { if (pool) await pool.query('DELETE FROM images WHERE id = $1', [id]); };
+
+/* ---------- bans and moderation log (kept after a restart) ---------- */
+exports.loadBans = async () => {
+  if (pool) { const r = await pool.query('SELECT ip, id, name, at FROM bans ORDER BY at'); return r.rows; }
+  return dev() ? mod.bans : [];
+};
+exports.addBan = async (ip, name) => {
+  if (pool) {
+    const r = await pool.query('INSERT INTO bans (ip, name, at) VALUES ($1,$2,$3) ON CONFLICT (ip) DO UPDATE SET name = EXCLUDED.name, at = EXCLUDED.at RETURNING id, name, at', [ip, name, Date.now()]);
+    return r.rows[0];
+  }
+  const row = { id: (mod.bans.reduce((a, b) => Math.max(a, b.id || 0), 0)) + 1, ip, name, at: Date.now() };
+  mod.bans = mod.bans.filter((b) => b.ip !== ip).concat(row);
+  if (dev()) saveMod();
+  return row;
+};
+exports.delBan = async (id) => {
+  if (pool) { await pool.query('DELETE FROM bans WHERE id = $1', [id]); return; }
+  mod.bans = mod.bans.filter((b) => b.id !== +id);
+  if (dev()) saveMod();
+};
+exports.addLog = async (actor, action, target, note) => {
+  const row = { at: Date.now(), actor, action, target, note: note || '' };
+  if (pool) { await pool.query('INSERT INTO modlog (at, actor, action, target, note) VALUES ($1,$2,$3,$4,$5)', [row.at, actor, action, target, row.note]); return row; }
+  mod.log = (mod.log || []).concat(row).slice(-200);
+  if (dev()) saveMod();
+  return row;
+};
+exports.loadLog = async (limit = 50) => {
+  if (pool) {
+    const r = await pool.query('SELECT at, actor, action, target, note FROM modlog ORDER BY id DESC LIMIT $1', [limit]);
+    return r.rows.reverse();
+  }
+  return (mod.log || []).slice(-limit);
+};
+// Remove pictures older than maxAge that no visible message uses, so the free database stays small.
+exports.pruneImages = async (keep, maxAgeMs) => {
+  if (!pool) return 0;
+  const r = await pool.query('DELETE FROM images WHERE at < $1 AND NOT (id = ANY($2::text[]))', [Date.now() - maxAgeMs, keep]);
+  return r.rowCount || 0;
+};
 // The newest 100 messages per channel, oldest first, plus all polls.
 exports.loadChat = async () => {
   if (pool) {

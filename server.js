@@ -36,6 +36,7 @@ const settingsOf = (acc) => ({
   hue: acc.settings?.hue ?? hueOf(acc.name),
   echo: acc.settings?.echo ?? DEFAULTS.echo,
   noise: acc.settings?.noise ?? DEFAULTS.noise,
+  avatar: acc.settings?.avatar || null, // the id of the profile picture, or null for a letter avatar
   local: acc.settings?.local ? sanLocal(acc.settings.local) : null, // mute, volumes, sound options; null until first saved
 });
 const mac = (p) => crypto.createHmac('sha256', SECRET).update(p).digest('base64url');
@@ -130,6 +131,7 @@ app.put('/api/settings', route(async (req, res) => {
     hue: clamp(Math.round(+b.hue) || 0, 0, 359),
     echo: !!b.echo,
     noise: !!b.noise,
+    ...(acc.settings?.avatar ? { avatar: acc.settings.avatar } : {}), // keep the profile picture
     ...(acc.settings?.local ? { local: acc.settings.local } : {}), // keep the audio preferences
   };
   await db.setSettings(acc.name, settings);
@@ -147,14 +149,23 @@ app.put('/api/local', route(async (req, res) => {
 const text = { general: [], random: [], dev: [] };
 const voice = { Lounge: new Map(), 'Study hall': new Map() };
 const users = new Map(); // id -> { name, room, role, admin, muted, tries }
-const bans = new Map();  // ip -> { id, name }
+const bans = new Map();  // ip -> { id, name, at } (loaded from the database at startup)
 const music = {};        // room -> { queue, cur, paused, offset, since, channel }
 let banId = 0, trackId = 0;
+let modLog = [];         // the last 50 kicks, bans and unbans (also saved in the database)
 
 const ipOf = (s) => String(s.handshake.headers['x-forwarded-for'] || s.handshake.address || '').split(',')[0].trim();
-const online = () => [...users].map(([id, u]) => ({ id, name: u.name, hue: u.hue, admin: !!u.admin, role: u.role, guest: !u.account }));
+const pic = (u) => (u && u.av ? '/img/' + u.av : null);
+const online = () => [...users].map(([id, u]) => ({ id, name: u.name, hue: u.hue, av: pic(u), admin: !!u.admin, role: u.role, guest: !u.account }));
 const banList = () => [...bans.values()];
 const toAdmins = (ev, d) => users.forEach((u, id) => u.admin && io.to(id).emit(ev, d));
+// Kick, ban and unban go into the log, so admins can see what happened before a restart.
+function logMod(actor, action, target, note) {
+  const row = { at: Date.now(), actor, action, target, note: note || '' };
+  modLog = modLog.concat(row).slice(-50);
+  bg(db.addLog(actor, action, target, note || ''));
+  toAdmins('modlog', modLog);
+}
 
 /* ---------- roles ---------- */
 const ROLES = ['owner', 'admin', 'user', 'bot'];
@@ -170,7 +181,7 @@ function applyRole(u, role, notice) {
   const s = io.sockets.sockets.get(u.id);
   if (!s) return;
   s.emit('perms', { role, admin: u.admin });
-  if (u.admin) s.emit('bans', banList());
+  if (u.admin) { s.emit('bans', banList()); s.emit('modlog', modLog); }
   s.emit('notice', notice || `Your role is now ${ROLE_LABEL[role]}.`);
 }
 
@@ -184,7 +195,7 @@ async function setRole(u, role, notice) {
 
 const voiceState = () =>
   Object.fromEntries(Object.entries(voice).map(([r, m]) => {
-    const a = [...m].map(([id, name]) => ({ id, name, hue: users.get(id)?.hue, role: users.get(id)?.role, muted: !!users.get(id)?.muted, listen: !!users.get(id)?.listen }));
+    const a = [...m].map(([id, name]) => ({ id, name, hue: users.get(id)?.hue, av: pic(users.get(id)), role: users.get(id)?.role, muted: !!users.get(id)?.muted, listen: !!users.get(id)?.listen }));
     if ((music[r] && music[r].cur) || a.some((x) => x.listen)) a.push({ id: 'bot', name: BOT, bot: true });
     return [r, a];
   }));
@@ -256,9 +267,13 @@ function saveImage(buf, type) {
 function dropMsg(m) { // called when a message falls out of the 100-message history
   bg(db.delMsg(m.mid));
   if (m.pollId) { polls.delete(m.pollId); bg(db.delPoll(m.pollId)); }
-  if (m.att && m.att.imgId) bg(db.delImage(m.att.imgId));
-  const im = m.att && m.att.imgId && images.get(m.att.imgId);
-  if (im) { images.delete(m.att.imgId); imgBytes -= im.buf.length; }
+  for (const key of ['imgId', 'thumbId']) { // the picture and its small preview
+    const id = m.att && m.att[key];
+    if (!id) continue;
+    bg(db.delImage(id));
+    const im = images.get(id);
+    if (im) { images.delete(id); imgBytes -= im.buf.length; }
+  }
 }
 app.get('/img/:id', async (req, res) => {
   const id = req.params.id;
@@ -383,6 +398,8 @@ function slash(u, channel, name, arg) {
 
 /* ---------- chat helpers ---------- */
 function post(channel, msg) {
+  const au = msg.id && users.get(msg.id);
+  if (au && au.av) msg.av = '/img/' + au.av; // the sender's picture, saved with the message
   msg.mid = ++midSeq;
   const list = text[channel];
   list.push(msg);
@@ -466,6 +483,7 @@ async function answerAI(u, channel, rawQuestion) {
   if (aiRequests.length >= 30) return aiSay(channel, 'The AI chat is busy right now. Please try again in a minute.');
   aiCooldown.set(u.account || u.name, now);
   aiRequests.push(now);
+  io.emit('ai:state', { channel, on: true }); // lets the page show "Jenny is thinking…"
 
   const recent = (text[channel] || []).slice(-14, -1).filter(m => (m.id !== 'ai-bot' && m.id !== 'bot') || m.pollId);
   const transcript = recent.map(m => `${m.name}: ${describeMsg(m)}`).join('\n');
@@ -521,6 +539,8 @@ async function answerAI(u, channel, rawQuestion) {
   } catch (e) {
     console.error('Gemini request failed:', e.message);
     aiSay(channel, 'The AI service timed out or is temporarily unavailable. Please try again.');
+  } finally {
+    io.emit('ai:state', { channel, on: false });
   }
 }
 
@@ -691,12 +711,12 @@ io.on('connection', (socket) => {
 
   socket.on('join', async (arg) => {
     if (users.has(socket.id)) return;
-    let name, hue, account = null, role = 'user';
+    let name, hue, account = null, role = 'user', av = null;
     if (arg && typeof arg === 'object' && arg.token) {
       const un = verify(arg.token), acc = un && (await db.get(un));
       if (!acc) return socket.emit('joinerr', 'Your session expired. Sign in again.');
       const s = settingsOf(acc);
-      account = acc.name; name = s.displayName || acc.name; hue = s.hue;
+      account = acc.name; name = s.displayName || acc.name; hue = s.hue; av = s.avatar;
       if (ROLES.includes(acc.role)) role = acc.role;
     } else {
       name = String((typeof arg === 'string' ? arg : arg && arg.name) || '').trim().slice(0, 24) || 'Guest';
@@ -704,9 +724,9 @@ io.on('connection', (socket) => {
         return socket.emit('joinerr', 'That name belongs to an account. Pick another or sign in.');
     }
     if (users.has(socket.id)) return;
-    users.set(socket.id, { id: socket.id, name, hue, account, room: null, role, admin: isMod(role), muted: false, tries: 0 });
-    socket.emit('init', { id: socket.id, name, hue, account: !!account, role, admin: isMod(role), text: Object.keys(text), voice: voiceState(), reactions: REACTIONS, gifs: !!(GIPHY_KEY || KLIPY_KEY) });
-    if (isMod(role)) socket.emit('bans', banList());
+    users.set(socket.id, { id: socket.id, name, hue, av, account, room: null, role, admin: isMod(role), muted: false, tries: 0 });
+    socket.emit('init', { id: socket.id, name, hue, av: av ? '/img/' + av : null, account: !!account, role, admin: isMod(role), text: Object.keys(text), voice: voiceState(), reactions: REACTIONS, gifs: !!(GIPHY_KEY || KLIPY_KEY) });
+    if (isMod(role)) { socket.emit('bans', banList()); socket.emit('modlog', modLog); }
     // Send an explicit snapshot to the newly joined client as well as broadcasting
     // it to everyone. This prevents the Online panel from depending on event timing.
     socket.emit('online', online());
@@ -727,7 +747,7 @@ io.on('connection', (socket) => {
     const s = settingsOf(acc);
     u.name = s.displayName || acc.name; u.hue = s.hue;
     if (u.room) voice[u.room].set(socket.id, u.name);
-    socket.emit('profile', { name: u.name, hue: u.hue });
+    socket.emit('profile', { name: u.name, hue: u.hue, av: u.av ? '/img/' + u.av : null });
     io.emit('online', online());
     io.emit('voice', voiceState());
   });
@@ -763,6 +783,42 @@ io.on('connection', (socket) => {
     if (body[0] === '!') botCmd(u, channel, body);
   });
 
+  // The profile picture: a small square picture from the browser, or null to remove it.
+  socket.on('avatar', async (arg, cb) => {
+    cb = typeof cb === 'function' ? cb : () => {};
+    const u = users.get(socket.id);
+    if (!u) return cb({ error: 'Join first.' });
+    if (!cool(u, 'avatar', 2500)) return cb({ error: 'Wait a moment before changing the picture again.' });
+    let next = null;
+    if (arg != null) {
+      if (!Buffer.isBuffer(arg) || !arg.length) return cb({ error: 'No picture received.' });
+      if (arg.length > 2 * 1024 * 1024) return cb({ error: 'That picture is too large (max 2 MB).' });
+      const type = sniffImage(arg); // judged by its bytes, never by the file name
+      if (!type) return cb({ error: 'Only PNG, JPEG, GIF and WebP pictures can be used.' });
+      next = saveImage(arg, type);
+    }
+    const old = u.av;
+    u.av = next;
+    if (u.account) {
+      const acc = await db.get(u.account).catch(() => null);
+      if (!acc) return cb({ error: 'Signed out. Sign in again.' });
+      const s = { ...(acc.settings || {}) };
+      if (next) s.avatar = next; else delete s.avatar;
+      try { await db.setSettings(acc.name, s); }
+      catch (e) { console.error('Could not save the profile picture:', e.message); u.av = old; return cb({ error: 'Could not save the picture. Try again.' }); }
+    }
+    if (old && old !== next) { // the old picture is no longer used
+      bg(db.delImage(old));
+      const im = images.get(old);
+      if (im) { images.delete(old); imgBytes -= im.buf.length; }
+    }
+    const shown = u.av ? '/img/' + u.av : null;
+    socket.emit('profile', { name: u.name, hue: u.hue, av: shown });
+    io.emit('online', online());
+    io.emit('voice', voiceState());
+    cb({ ok: true, av: shown });
+  });
+
   // A picture: { channel, body (caption), data (bytes), w, h, name }
   socket.on('image', (arg, cb) => {
     cb = typeof cb === 'function' ? cb : () => {};
@@ -781,14 +837,31 @@ io.on('connection', (socket) => {
       return cb({ error: "You've sent a lot of pictures recently. Try again in a few minutes." });
     u.upl.push({ t: now, n: data.length });
     const id = saveImage(data, type);
+    // A small preview from the browser keeps the chat fast; the full picture opens on click.
+    let thumb = null;
+    const tb = arg.thumb;
+    if (Buffer.isBuffer(tb) && tb.length && tb.length <= 300 * 1024) {
+      const tt = sniffImage(tb);
+      if (tt) thumb = saveImage(tb, tt);
+    }
     post(channel, {
       uk: ukey(u), id: socket.id, name: u.name, hue: u.hue, role: u.role, ts: now,
       body: String(arg.body || '').trim().slice(0, 500),
-      att: { kind: 'img', url: '/img/' + id, imgId: id, w: dim(w), h: dim(h), alt: String(name || 'Picture').slice(0, 100) },
+      att: {
+        kind: 'img', url: '/img/' + id, imgId: id, w: dim(w), h: dim(h), alt: String(name || 'Picture').slice(0, 100),
+        ...(thumb ? { thumb: '/img/' + thumb, thumbId: thumb } : {}),
+      },
     });
     cb({ ok: true });
     const aiQ = aiAsk(String(arg.body || '').trim().slice(0, 500)); // a picture whose caption mentions @AI
     if (aiQ) answerAI(u, channel, aiQ);
+  });
+
+  // "Ada is typing…": the browser sends this while someone writes, at most once a second.
+  socket.on('typing', (channel) => {
+    const u = users.get(socket.id);
+    if (!u || !own(text, channel) || !cool(u, 'typing', 1200)) return;
+    socket.broadcast.emit('typing', { channel, name: u.name });
   });
 
   socket.on('gif:search', async (q, cb) => {
@@ -865,28 +938,38 @@ io.on('connection', (socket) => {
     socket.emit('notice', `${t.name} is now ${ROLE_LABEL[role]}.`);
   });
 
-  /* moderation */
+  /* moderation: bans are saved, so they still hold after a restart */
+  const who = () => users.get(socket.id)?.name || 'unknown';
   socket.on('kick', (id) => {
     const t = users.get(id);
     if (!isAdmin() || !t || t.admin) return;
     kickOut(id, 'kicked');
+    logMod(who(), 'kicked', t.name);
     socket.emit('notice', `${t.name} was kicked.`);
   });
-  socket.on('ban', (id) => {
+  socket.on('ban', async (id) => {
     const t = users.get(id), s = io.sockets.sockets.get(id);
     if (!isAdmin() || !t || !s || t.admin) return;
     const ip = ipOf(s);
     const same = [...users.keys()].filter((x) => { const sk = io.sockets.sockets.get(x); return sk && ipOf(sk) === ip; });
     if (same.some((x) => users.get(x).admin))
       return socket.emit('notice', `Can't ban ${t.name}: they share an IP address with an admin.`);
-    bans.set(ip, { id: ++banId, name: t.name });
+    let row;
+    try { row = await db.addBan(ip, t.name); }
+    catch (e) { console.error('Could not save the ban:', e.message); return socket.emit('notice', 'Could not save the ban. Try again.'); }
+    bans.set(ip, { id: +row.id, name: row.name || t.name, at: +row.at || Date.now() });
+    banId = Math.max(banId, +row.id || 0);
     same.forEach((x) => kickOut(x, 'banned'));
+    logMod(who(), 'banned', t.name);
     toAdmins('bans', banList());
     socket.emit('notice', `${t.name} was banned.`);
   });
-  socket.on('unban', (id) => {
+  socket.on('unban', async (id) => {
     if (!isAdmin()) return;
-    for (const [ip, b] of bans) if (b.id === id) bans.delete(ip);
+    let name = '';
+    for (const [ip, b] of bans) if (b.id === id) { name = b.name; bans.delete(ip); }
+    try { await db.delBan(id); } catch (e) { console.error('Could not remove the ban:', e.message); }
+    if (name) logMod(who(), 'unbanned', name);
     toAdmins('bans', banList());
   });
 
@@ -951,7 +1034,13 @@ async function restore() {
     const { msgs, polls: ps } = await db.loadChat();
     for (const { channel, msg } of msgs) if (own(text, channel)) { text[channel].push(msg); midSeq = Math.max(midSeq, msg.mid || 0); }
     for (const p of ps) { polls.set(p.id, p); pollSeq = Math.max(pollSeq, p.id); }
-    console.log(`Restored ${msgs.length} saved messages.`);
+    for (const b of await db.loadBans()) { bans.set(b.ip, { id: +b.id, name: b.name, at: +b.at || 0 }); banId = Math.max(banId, +b.id || 0); }
+    modLog = await db.loadLog(50);
+    // Pictures older than 30 days that no visible message uses are removed, so the free database stays small.
+    const keep = [];
+    for (const list of Object.values(text)) for (const m of list) if (m.att) for (const k of ['imgId', 'thumbId']) if (m.att[k]) keep.push(m.att[k]);
+    const gone = await db.pruneImages(keep, 30 * 864e5).catch(() => 0);
+    console.log(`Restored ${msgs.length} saved messages and ${bans.size} bans${gone ? `, removed ${gone} old pictures` : ''}.`);
   } catch (e) { console.error('Could not restore chat history:', e.message); }
 }
 db.init()
