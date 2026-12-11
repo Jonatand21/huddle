@@ -43,6 +43,23 @@ input{background:var(--bg2);border:1px solid var(--line);border-radius:8px;paddi
 .mu:hover{background:var(--bg2);color:var(--tx)}
 .mu.off{color:var(--bad)}
 .mu + .mu{margin-left:0}
+.tabs{display:flex;gap:4px;background:var(--bg2);padding:3px;border-radius:8px}
+.tabs button{flex:1;padding:7px;border-radius:6px;color:var(--dim)}
+.tabs .on{background:var(--bg0);color:var(--tx);font-weight:600}
+#err,#serr{color:var(--bad);min-height:1.4em;font-size:14px}
+.modal{position:fixed;inset:0;background:rgba(5,10,16,.7);display:none;place-items:center;z-index:8;padding:16px}
+.modal.on{display:grid}
+.modal form{background:var(--bg1);border:1px solid var(--line);border-radius:12px;padding:22px;width:min(380px,100%);display:grid;gap:14px}
+.modal h2{font-size:22px}
+.modal label{display:grid;gap:6px;font-size:14px;color:var(--dim)}
+.modal label.chk{display:flex;align-items:center;gap:8px;color:var(--tx)}
+.modal input[type=checkbox]{width:auto}
+.modal input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc)}
+.modal .row{display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.modal .row .go{padding:9px 16px}
+#so{margin-right:auto}
+.hint{color:var(--dim);font-size:13px}
+#set.guest .acc-only{display:none}
 .crown{color:var(--warn);font-size:12px;margin-left:4px}
 .m.bot .who{color:var(--warn)}
 #vol{width:110px;padding:0;border:0;background:none;accent-color:var(--acc)}
@@ -75,9 +92,12 @@ input{background:var(--bg2);border:1px solid var(--line);border-radius:8px;paddi
 <div id="login">
   <form id="lf">
     <h1>Huddle</h1>
-    <p>Pick a name and jump into the chat or a voice channel.</p>
-    <input id="nm" maxlength="24" placeholder="Your name" autocomplete="nickname" required>
-    <button class="go">Join Huddle</button>
+    <p>Sign in to keep your settings, or jump in as a guest.</p>
+    <div class="tabs"><button type="button" data-m="in" class="on">Sign in</button><button type="button" data-m="up">Create account</button><button type="button" data-m="guest">Guest</button></div>
+    <input id="nm" maxlength="24" placeholder="Username" autocomplete="username" required>
+    <input id="pw" type="password" maxlength="100" placeholder="Password" autocomplete="current-password" required>
+    <div id="err" role="alert"></div>
+    <button class="go" id="go">Sign in</button>
   </form>
 </div>
 
@@ -85,7 +105,7 @@ input{background:var(--bg2);border:1px solid var(--line);border-radius:8px;paddi
   <header>Huddle</header>
   <div id="chans"></div>
   <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill ic" id="mute"></button> <button class="pill bad" id="leave">Leave</button></span></div><div><span>Music volume</span><input id="vol" type="range" min="0" max="100" value="60" aria-label="Music volume"></div></div>
-  <div id="me"><span class="av" id="meav"></span><span id="mename"></span></div>
+  <div id="me"><span class="av" id="meav"></span><span id="mename"></span><button class="mu" id="gear" title="Settings" aria-label="Settings"></button></div>
 </aside>
 <main id="main">
   <header id="title"></header>
@@ -93,6 +113,19 @@ input{background:var(--bg2);border:1px solid var(--line);border-radius:8px;paddi
   <div id="send"><input id="in" maxlength="2000" placeholder="Send a message" autocomplete="off"></div>
 </main>
 <aside id="users"><div class="grp" style="padding-top:0">Online</div><div id="ul"></div></aside>
+
+<div class="modal" id="set"><form id="sf">
+  <h2>Settings</h2>
+  <p class="hint" id="acct"></p>
+  <label class="acc-only">Display name<input id="sn" maxlength="24"></label>
+  <label class="acc-only">Avatar color<input id="sc" type="range" min="0" max="359"></label>
+  <label>Music volume<input id="sv" type="range" min="0" max="100"></label>
+  <label class="chk"><input id="se" type="checkbox">Echo cancellation</label>
+  <label class="chk"><input id="sx" type="checkbox">Noise suppression</label>
+  <p class="hint">Microphone options apply the next time you join a voice channel.</p>
+  <div id="serr" role="alert"></div>
+  <div class="row"><button type="button" class="pill" id="so"></button><button type="button" class="pill" id="sk">Cancel</button><button class="go">Save</button></div>
+</form></div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
@@ -122,25 +155,62 @@ function toggleUser(id) {
 }
 const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 
-const color = n => `hsl(${[...n].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 360} 60% 70%)`;
-function avatar(name, bot) {
+const hueOf = n => [...n].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 360;
+const color = (n, h) => `hsl(${h ?? hueOf(n)} 60% 70%)`;
+function avatar(name, bot, hue) {
   const s = document.createElement('span');
-  s.className = 'av'; s.textContent = bot ? '♪' : name[0].toUpperCase(); s.style.background = bot ? 'var(--warn)' : color(name);
+  s.className = 'av'; s.textContent = bot ? '♪' : name[0].toUpperCase(); s.style.background = bot ? 'var(--warn)' : color(name, hue);
   return s;
 }
 
 /* ---------- login ---------- */
-$('#lf').onsubmit = e => {
+let token = null, account = false, mode = 'in';
+const prefs = { displayName: '', hue: null, volume: 60, echo: true, noise: true };
+try { token = localStorage.getItem('huddle-token'); } catch {}
+const keep = t => { token = t; try { t ? localStorage.setItem('huddle-token', t) : localStorage.removeItem('huddle-token'); } catch {} };
+async function api(path, method, body) {
+  const r = await fetch(path, {
+    method: method || 'GET',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    body: body && JSON.stringify(body)
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Something went wrong.');
+  return j;
+}
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('#pw').style.display = m === 'guest' ? 'none' : ''; $('#pw').required = m !== 'guest';
+  $('#nm').placeholder = m === 'guest' ? 'Your name' : 'Username';
+  $('#go').textContent = { in: 'Sign in', up: 'Create account', guest: 'Join as guest' }[m];
+  $('#pw').autocomplete = m === 'up' ? 'new-password' : 'current-password';
+  $('#err').textContent = '';
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+$('#lf').onsubmit = async e => {
   e.preventDefault();
-  myName = $('#nm').value.trim();
-  socket.emit('join', myName);
+  const name = $('#nm').value.trim();
+  if (mode === 'guest') return socket.emit('join', { name });
+  try {
+    const j = await api(mode === 'up' ? '/api/register' : '/api/login', 'POST', { username: name, password: $('#pw').value });
+    keep(j.token); Object.assign(prefs, j.settings); socket.emit('join', { token });
+  } catch (x) { $('#err').textContent = x.message; }
 };
+socket.on('joinerr', m => { if (token && /session/.test(m)) keep(null); $('#err').textContent = m; });
+if (token) api('/api/me').then(j => { Object.assign(prefs, j.settings); socket.emit('join', { token }); }).catch(() => keep(null));
+
+function setMe(name, hue) {
+  myName = name; $('#mename').textContent = name;
+  $('#meav').replaceWith(Object.assign(avatar(name, false, hue), { id: 'meav' }));
+}
 socket.on('init', d => {
-  me = d.id; textCh = d.text; voiceSt = d.voice;
+  me = d.id; textCh = d.text; voiceSt = d.voice; account = d.account;
   $('#login').remove();
-  $('#mename').textContent = myName; $('#meav').replaceWith(Object.assign(avatar(myName), { id: 'meav' }));
+  setMe(d.name, d.hue); setVol(prefs.volume);
   renderChans(); openChannel('general');
 });
+socket.on('profile', p => setMe(p.name, p.hue));
 
 /* ---------- sidebar ---------- */
 function renderChans() {
@@ -159,7 +229,7 @@ function renderChans() {
     b.onclick = () => joinVoice(r); box.append(b);
     members.forEach(m => {
       const d = document.createElement('div'); d.className = 'vm'; d.dataset.uid = m.id;
-      d.append(avatar(m.name, m.bot), m.name);
+      d.append(avatar(m.name, m.bot, m.hue), m.name);
       if (m.id !== me && !m.bot && r === room) {
         const off = localMuted.has(m.id);
         const u = document.createElement('button');
@@ -186,12 +256,12 @@ function addMsg(m) {
   if (!cont) {
     const h = document.createElement('div');
     const w = Object.assign(document.createElement('span'), { className: 'who', textContent: m.name });
-    if (!m.bot) w.style.color = color(m.name);
+    if (!m.bot) w.style.color = color(m.name, m.hue);
     const t = Object.assign(document.createElement('time'), { textContent: new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
     h.append(w, t); body.append(h);
   }
   body.append(Object.assign(document.createElement('p'), { textContent: m.body }));
-  d.append(avatar(m.name, m.bot), body); box.append(d); last = m;
+  d.append(avatar(m.name, m.bot, m.hue), body); box.append(d); last = m;
   box.scrollTop = box.scrollHeight;
 }
 function openChannel(c) {
@@ -260,7 +330,7 @@ async function joinVoice(r) {
   if (room === r) return;
   if (room) leaveVoice();
   try {
-    local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: prefs.echo, noiseSuppression: prefs.noise, autoGainControl: true } });
   } catch (e) {
     alert('Could not access your microphone. Allow mic access (and use localhost or HTTPS) to join voice.');
     return;
@@ -289,7 +359,7 @@ $('#mute').onclick = () => {
 const mp = new Audio(); let vol = 0.6, cur = null, yt = null; mp.volume = vol;
 mp.onended = () => cur && socket.emit('music:ended', { id: cur.id });
 mp.onerror = () => cur && socket.emit('music:ended', { id: cur.id, err: true });
-$('#vol').oninput = e => { vol = e.target.value / 100; mp.volume = vol; yt && yt.setVolume && yt.setVolume(vol * 100); };
+$('#vol').oninput = e => setVol(e.target.value);
 function ytLoad(cb) {
   if (window.YT && YT.Player) return cb();
   window.onYouTubeIframeAPIReady = cb;
@@ -345,7 +415,7 @@ function renderOnline() {
   const ul = $('#ul'); ul.innerHTML = '';
   onlineList.forEach(u => {
     const d = document.createElement('div'); d.className = 'vm';
-    d.append(avatar(u.name), u.name);
+    d.append(avatar(u.name, false, u.hue), u.name);
     if (u.admin) d.append(Object.assign(document.createElement('span'), { className: 'crown', textContent: '♛', title: 'Admin' }));
     if (isAdmin && u.id !== me && !u.admin) {
       d.append(
@@ -376,6 +446,30 @@ socket.on('kicked', () => block('You were kicked', 'An admin removed you from th
 socket.on('banned', () => block('You were banned', 'An admin has banned you from this server.', false));
 socket.on('connect_error', e => { if (e.message === 'banned') block('You are banned', 'You can no longer join this server.', false); });
 $('#rj').onclick = () => location.reload();
+
+/* ---------- settings ---------- */
+function setVol(v) { vol = v / 100; mp.volume = vol; yt && yt.setVolume && yt.setVolume(vol * 100); $('#vol').value = v; }
+$('#gear').innerHTML = ico('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>');
+$('#gear').onclick = () => {
+  $('#set').classList.toggle('guest', !account);
+  $('#acct').textContent = account ? 'These settings are saved to your account.' : 'You are a guest. Create an account to save settings and keep your name.';
+  $('#sn').value = prefs.displayName; $('#sn').placeholder = 'Same as your username';
+  $('#sc').value = prefs.hue ?? hueOf(myName); $('#sv').value = prefs.volume;
+  $('#se').checked = prefs.echo; $('#sx').checked = prefs.noise; $('#serr').textContent = '';
+  $('#so').textContent = account ? 'Sign out' : 'Sign in';
+  $('#set').classList.add('on');
+};
+$('#sk').onclick = () => $('#set').classList.remove('on');
+$('#so').onclick = () => { keep(null); location.reload(); };
+$('#sf').onsubmit = async e => {
+  e.preventDefault();
+  const s = { displayName: $('#sn').value.trim(), hue: +$('#sc').value, volume: +$('#sv').value, echo: $('#se').checked, noise: $('#sx').checked };
+  if (account) {
+    try { Object.assign(prefs, (await api('/api/settings', 'PUT', s)).settings); socket.emit('refresh'); }
+    catch (x) { $('#serr').textContent = x.message; return; }
+  } else Object.assign(prefs, { volume: s.volume, echo: s.echo, noise: s.noise });
+  setVol(prefs.volume); $('#set').classList.remove('on');
+};
 
 socket.on('disconnect', () => { if (room) leaveVoice(); });
 </script>

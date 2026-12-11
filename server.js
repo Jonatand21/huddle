@@ -2,6 +2,8 @@ const express = require('express');
 const http = require('http');
 const path = require('path');
 const crypto = require('crypto');
+const util = require('util');
+const db = require('./db');
 const { Server } = require('socket.io');
 
 const app = express();
@@ -14,6 +16,95 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || crypto.randomBytes(4).toStr
 if (!process.env.ADMIN_PASSWORD) console.log(`No ADMIN_PASSWORD set. Temporary admin password: ${ADMIN_PASSWORD}`);
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest();
 
+/* ---------- accounts ---------- */
+const scrypt = util.promisify(crypto.scrypt);
+const SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+if (!process.env.SESSION_SECRET) console.log('No SESSION_SECRET set: everyone is signed out whenever the server restarts.');
+const RESERVED = new Set([BOT.toLowerCase(), 'system', 'admin']);
+const DEFAULTS = { displayName: '', volume: 60, echo: true, noise: true };
+const hueOf = (n) => [...n].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 360;
+const settingsOf = (acc) => ({ ...DEFAULTS, hue: hueOf(acc.name), ...acc.settings });
+const mac = (p) => crypto.createHmac('sha256', SECRET).update(p).digest('base64url');
+const sign = (u) => {
+  const p = Buffer.from(JSON.stringify({ u, e: Date.now() + 30 * 864e5 })).toString('base64url');
+  return p + '.' + mac(p);
+};
+const verify = (t) => {
+  try {
+    const [p, m] = String(t).split('.');
+    if (!crypto.timingSafeEqual(Buffer.from(m), Buffer.from(mac(p)))) return null;
+    const d = JSON.parse(Buffer.from(p, 'base64url').toString());
+    return d.e > Date.now() ? d.u : null;
+  } catch { return null; }
+};
+async function hashPw(pw) {
+  const s = crypto.randomBytes(16);
+  return s.toString('hex') + ':' + (await scrypt(pw, s, 64)).toString('hex');
+}
+async function checkPw(pw, stored) {
+  const [s, h] = stored.split(':');
+  return crypto.timingSafeEqual(await scrypt(pw, Buffer.from(s, 'hex'), 64), Buffer.from(h, 'hex'));
+}
+
+app.set('trust proxy', 1);
+app.use(express.json({ limit: '10kb' }));
+const hits = new Map();
+const tooMany = (ip) => {
+  const now = Date.now(), a = (hits.get(ip) || []).filter((t) => now - t < 600000);
+  a.push(now); hits.set(ip, a);
+  return a.length > 20;
+};
+const route = (fn) => (req, res) => fn(req, res).catch((e) => {
+  console.error(e);
+  res.status(500).json({ error: 'Server error. Try again.' });
+});
+const fail = (res, code, error) => res.status(code).json({ error });
+const auth = async (req) => {
+  const un = verify((req.headers.authorization || '').replace('Bearer ', ''));
+  return un ? db.get(un) : null;
+};
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+
+app.post('/api/register', route(async (req, res) => {
+  if (tooMany(req.ip)) return fail(res, 429, 'Too many attempts. Wait a few minutes.');
+  const { username = '', password = '' } = req.body || {};
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return fail(res, 400, 'Username must be 3 to 20 letters, numbers or underscores.');
+  if (RESERVED.has(username.toLowerCase())) return fail(res, 400, 'That username is reserved.');
+  if (typeof password !== 'string' || password.length < 8 || password.length > 100) return fail(res, 400, 'Password must be at least 8 characters.');
+  if (!(await db.create(username, await hashPw(password), {}))) return fail(res, 409, 'That username is taken.');
+  res.json({ token: sign(username), settings: settingsOf({ name: username, settings: {} }) });
+}));
+
+app.post('/api/login', route(async (req, res) => {
+  if (tooMany(req.ip)) return fail(res, 429, 'Too many attempts. Wait a few minutes.');
+  const { username = '', password = '' } = req.body || {};
+  const acc = await db.get(String(username));
+  if (!acc || !(await checkPw(String(password), acc.hash))) return fail(res, 401, 'Wrong username or password.');
+  res.json({ token: sign(acc.name), settings: settingsOf(acc) });
+}));
+
+app.get('/api/me', route(async (req, res) => {
+  const acc = await auth(req);
+  acc ? res.json({ username: acc.name, settings: settingsOf(acc) }) : fail(res, 401, 'Signed out.');
+}));
+
+app.put('/api/settings', route(async (req, res) => {
+  const acc = await auth(req);
+  if (!acc) return fail(res, 401, 'Signed out.');
+  const b = req.body || {}, dn = String(b.displayName || '').trim().slice(0, 24);
+  if (dn && dn.toLowerCase() !== acc.name.toLowerCase() && (RESERVED.has(dn.toLowerCase()) || (await db.get(dn))))
+    return fail(res, 409, 'That display name is taken.');
+  const settings = {
+    displayName: dn,
+    hue: clamp(Math.round(+b.hue) || 0, 0, 359),
+    volume: clamp(Math.round(+b.volume) || 0, 0, 100),
+    echo: !!b.echo,
+    noise: !!b.noise,
+  };
+  await db.setSettings(acc.name, settings);
+  res.json({ settings: settingsOf({ ...acc, settings }) });
+}));
+
 // In-memory state (resets on restart)
 const text = { general: [], random: [], dev: [] };
 const voice = { Lounge: new Map(), 'Study hall': new Map() };
@@ -23,13 +114,13 @@ const music = {};        // room -> { queue, cur, paused, offset, since, channel
 let banId = 0, trackId = 0;
 
 const ipOf = (s) => String(s.handshake.headers['x-forwarded-for'] || s.handshake.address || '').split(',')[0].trim();
-const online = () => [...users].map(([id, u]) => ({ id, name: u.name, admin: !!u.admin }));
+const online = () => [...users].map(([id, u]) => ({ id, name: u.name, hue: u.hue, admin: !!u.admin }));
 const banList = () => [...bans.values()];
 const toAdmins = (ev, d) => users.forEach((u, id) => u.admin && io.to(id).emit(ev, d));
 
 const voiceState = () =>
   Object.fromEntries(Object.entries(voice).map(([r, m]) => {
-    const a = [...m].map(([id, name]) => ({ id, name }));
+    const a = [...m].map(([id, name]) => ({ id, name, hue: users.get(id)?.hue }));
     if (music[r] && music[r].cur) a.push({ id: 'bot', name: BOT, bot: true });
     return [r, a];
   }));
@@ -141,11 +232,37 @@ io.on('connection', (socket) => {
     io.emit('voice', voiceState());
   };
 
-  socket.on('join', (name) => {
-    name = String(name || '').trim().slice(0, 24) || 'Guest';
-    users.set(socket.id, { name, room: null, admin: false, tries: 0 });
-    socket.emit('init', { id: socket.id, text: Object.keys(text), voice: voiceState() });
+  socket.on('join', async (arg) => {
+    if (users.has(socket.id)) return;
+    let name, hue, account = null;
+    if (arg && typeof arg === 'object' && arg.token) {
+      const un = verify(arg.token), acc = un && (await db.get(un));
+      if (!acc) return socket.emit('joinerr', 'Your session expired. Sign in again.');
+      const s = settingsOf(acc);
+      account = acc.name; name = s.displayName || acc.name; hue = s.hue;
+    } else {
+      name = String((typeof arg === 'string' ? arg : arg && arg.name) || '').trim().slice(0, 24) || 'Guest';
+      if (RESERVED.has(name.toLowerCase()) || (await db.get(name)))
+        return socket.emit('joinerr', 'That name belongs to an account. Pick another or sign in.');
+    }
+    if (users.has(socket.id)) return;
+    users.set(socket.id, { name, hue, account, room: null, admin: false, tries: 0 });
+    socket.emit('init', { id: socket.id, name, hue, account: !!account, text: Object.keys(text), voice: voiceState() });
     io.emit('online', online());
+  });
+
+  // Re-read the saved account settings after the user changes them
+  socket.on('refresh', async () => {
+    const u = users.get(socket.id);
+    if (!u || !u.account) return;
+    const acc = await db.get(u.account);
+    if (!acc) return;
+    const s = settingsOf(acc);
+    u.name = s.displayName || acc.name; u.hue = s.hue;
+    if (u.room) voice[u.room].set(socket.id, u.name);
+    socket.emit('profile', { name: u.name, hue: u.hue });
+    io.emit('online', online());
+    io.emit('voice', voiceState());
   });
 
   socket.on('history', (ch, cb) => cb && cb(text[ch] || []));
@@ -163,7 +280,7 @@ io.on('connection', (socket) => {
       socket.emit('bans', banList());
       return io.emit('online', online());
     }
-    post(channel, { id: socket.id, name: u.name, body, ts: Date.now() });
+    post(channel, { id: socket.id, name: u.name, hue: u.hue, body, ts: Date.now() });
     if (body[0] === '!') botCmd(u, channel, body);
   });
 
@@ -223,4 +340,6 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Huddle running at http://localhost:${PORT}`));
+db.init()
+  .then(() => server.listen(PORT, () => console.log(`Huddle running at http://localhost:${PORT}`)))
+  .catch((e) => { console.error('Could not start the account database:', e.message); process.exit(1); });
