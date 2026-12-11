@@ -54,14 +54,19 @@ When running on Render without `DATABASE_URL`, account registration is disabled 
 
 ## Pictures, GIFs, reactions, polls and commands
 
-- **Pictures:** click the picture button, paste from the clipboard, or drag a file into the chat. Add an optional caption, then press Enter. PNG, JPEG, GIF and WebP up to 6 MB (large photos are shrunk in the browser first). Click a picture to enlarge it. Messages, reactions, polls and pictures are saved (see below).
+- **Pictures:** click the picture button, paste from the clipboard, or drag a file into the chat. Add an optional caption, then press Enter. PNG, JPEG, GIF and WebP up to 6 MB (large photos are shrunk in the browser first). The chat shows a small preview and a "Sending…" note until the server answers; click the picture to see it full size. Messages, reactions, polls and pictures are saved (see below).
 - **GIFs:** click **GIF** or type `/gif cats`. Needs `GIPHY_API_KEY` or `KLIPY_API_KEY` on the server (`GIF_RATING` optional, default `pg-13`).
 - **Reactions:** hover a message and click the smiley, then click a reaction chip to add or remove yours.
 - **Delete:** authors can delete their own messages; owners and admins can delete any.
 - **Soundboard:** in a voice channel, click the note button or type `/sound airhorn`. Sounds: airhorn, rimshot, trombone, tada, boing, ding, drumroll, womp.
 - **Links** in messages are clickable.
+- **Typing:** other people in the channel see "Ada is typing…" under the messages. When you ask Jenny AI something, everyone in the channel sees "Jenny is thinking…" until the answer arrives.
 
 Slash commands (type `/` to see suggestions, `/help` lists them): `/me`, `/shrug`, `/tableflip`, `/unflip`, `/flip`, `/roll 2d6`, `/poll "Question" "A" "B"`, `/gif`, `/sound`, and for owners and admins `/kick name` and `/ban name`.
+
+## Music and video
+
+In a voice channel, `!play <YouTube link>` (or asking Jenny AI to play something) starts a song for everyone in the channel at the same time. When the track is a YouTube video, a small player appears at the bottom right of the page with the track title. Use the **Video** button in the voice panel to hide or show it, for example to save bandwidth on a phone. The button only appears while a YouTube video is the current track.
 
 ## Jenny in voice calls
 
@@ -78,11 +83,18 @@ Signed-in accounts keep these on the server (in the `accounts` table), so they f
 
 ## Saved messages
 
-When `DATABASE_URL` is set, chat history is saved to PostgreSQL (tables `messages`, `polls` and `images` are created automatically) and restored on startup: the latest 100 messages per channel, with their reactions, polls and pictures. Deleted messages and messages older than the latest 100 are removed from the database too, along with their pictures, so storage stays bounded (on a 1 GB free database, keep pictures reasonably small). Without a database, local development saves to `data/chat.json` (pictures are not saved), and on Render chat resets on every restart.
+When `DATABASE_URL` is set, chat history is saved to PostgreSQL (tables `messages`, `polls` and `images` are created automatically) and restored on startup: the latest 100 messages per channel, with their reactions, polls and pictures. Deleted messages and messages older than the latest 100 are removed from the database too, along with their pictures and their small previews, so storage stays bounded (on a 1 GB free database, keep pictures reasonably small). On startup, pictures older than 30 days that no visible message uses are also removed. Without a database, local development saves to `data/chat.json` (pictures are not saved), and on Render chat resets on every restart.
+
+## Phones and tablets
+
+On a narrow screen the channel list and the people list slide in over the chat. Use the two buttons at the top of the chat: the menu button opens the channels, the people button opens the online list and the moderation log. Pick a channel to close the list again, or tap the dark area beside it. The first tap on the page also starts sound, speech and call audio, which iPhone and iPad need.
 
 ## Roles
 
 Every user has one of four roles: **Owner**, **Admin**, **User** (default) or **Bot**. Owners and admins show a badge next to their name in the Online list, voice channels and chat, and can kick and ban.
+
+- **Saved bans:** bans are written to the database (or to `data/mod.json` in local development), so a banned person stays out after a restart.
+- **Moderation log:** the right-hand panel shows the last kicks, bans and unbans to owners and admins, with the time. It is saved the same way.
 
 - **Becoming Owner:** type `/admin <ADMIN_PASSWORD>` in any chat channel. The message is never posted. Accounts keep the Owner role in the database, so you only need to do this once.
 - **Changing roles:** right-click a user and pick a role under **Role**. Owners can give anyone any role. Admins can only switch regular users and bots between User and Bot. Nobody can change their own role.
