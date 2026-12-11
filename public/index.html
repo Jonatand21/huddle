@@ -190,6 +190,11 @@ html[data-theme="light"] .badge{color:#fff}
 #lb.on{display:grid}#lb img{max-width:100%;max-height:100%;border-radius:8px}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:25;background:var(--bg3);border:1px solid var(--line2);border-radius:20px;padding:6px 14px;font-size:13px;box-shadow:var(--shadow);display:none}
 #toast.on{display:block}
+#ytbox{position:fixed;right:16px;bottom:72px;z-index:18;width:min(320px,calc(100vw - 32px));background:var(--bg1);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;display:none}
+#ytbox.on{display:block}
+#ytbox .yth{padding:8px 12px;font-size:13px;font-weight:600;border-bottom:1px solid var(--line);color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ytbox .ytv{aspect-ratio:16/9;background:#000}
+#ytbox #yt,#ytbox iframe{display:block;width:100%;height:100%;border:0}
 .pill[hidden]{display:none}
 .pill.ic.on{background:var(--acc);border-color:var(--acc);color:#06241c}
 #vp div{flex-wrap:wrap}#vp div>span:first-child{flex:1 0 100%}#vp div>span:last-child{display:flex;gap:6px;flex-wrap:wrap}
@@ -202,7 +207,7 @@ select{background:var(--bg0);border:1px solid var(--line);border-radius:var(--ra
 </head>
 <body>
 <div id="block"><div><h2 id="bt"></h2><p id="bm"></p><button class="go" id="rj" style="margin-top:16px;padding:11px 22px">Rejoin</button></div></div>
-<div style="position:fixed;left:-9999px;top:0"><div id="yt"></div></div>
+<aside id="ytbox" aria-label="YouTube player"><div class="yth" id="ytt" aria-live="polite"></div><div class="ytv"><div id="yt"></div></div></aside>
 <div id="login">
   <form id="lf">
     <h1>Huddle</h1>
@@ -218,7 +223,7 @@ select{background:var(--bg0);border:1px solid var(--line);border-radius:var(--ra
 <aside id="side">
   <header><span>Huddle</span><button class="theme-switch" id="theme" type="button" title="Switch to light mode" aria-label="Switch to light mode"><span id="theme-icon"></span><span id="theme-label">Light</span></button></header>
   <div id="chans"></div>
-  <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill ic" id="mute"></button> <button class="pill ic" id="lsbtn" title="Let Jenny listen" aria-label="Let Jenny listen" aria-pressed="false"></button> <button class="pill ic" id="sbbtn" title="Soundboard" aria-label="Soundboard"></button> <button class="pill bad" id="leave">Leave</button></span></div></div>
+  <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill ic" id="mute"></button> <button class="pill ic" id="lsbtn" title="Let Jenny listen" aria-label="Let Jenny listen" aria-pressed="false"></button> <button class="pill ic" id="sbbtn" title="Soundboard" aria-label="Soundboard"></button> <button class="pill" id="ytbtn" title="Show or hide the video" aria-label="Show or hide the video" aria-pressed="false" hidden>Video</button> <button class="pill bad" id="leave">Leave</button></span></div></div>
   <div id="me"><span class="av" id="meav"></span><span id="mename"></span><span class="role" id="merole" hidden></span><span class="mic-off" id="memute" hidden></span><button class="mu" id="gear" title="Settings" aria-label="Settings"></button></div>
 </aside>
 <main id="main">
@@ -916,8 +921,22 @@ function ytLoad(cb) {
   window.onYouTubeIframeAPIReady = cb;
   if (!document.getElementById('ytapi')) document.head.append(Object.assign(document.createElement('script'), { id: 'ytapi', src: 'https://www.youtube.com/iframe_api' }));
 }
-function stopMusic() { cur = null; mp.pause(); try { yt && yt.stopVideo && yt.stopVideo(); } catch {} }
+let videoHidden = false; // you hid the video during this voice call
+function setVideo(t) {
+  const box = $('#ytbox'), btn = $('#ytbtn'), on = !!t && t.kind === 'yt';
+  btn.hidden = !on;
+  if (!on) { box.classList.remove('on'); $('#ytt').textContent = ''; videoHidden = false; }
+  else { $('#ytt').textContent = t.title || 'YouTube'; box.classList.toggle('on', !videoHidden); }
+  btn.setAttribute('aria-pressed', box.classList.contains('on') ? 'true' : 'false');
+}
+function stopMusic() { cur = null; mp.pause(); setVideo(null); try { yt && yt.stopVideo && yt.stopVideo(); } catch {} }
+$('#ytbtn').onclick = () => {
+  videoHidden = !videoHidden;
+  $('#ytbox').classList.toggle('on', !videoHidden);
+  $('#ytbtn').setAttribute('aria-pressed', videoHidden ? 'false' : 'true');
+};
 function startTrack(t, pos, paused) {
+  setVideo(t);
   if (t.kind === 'audio') {
     mp.src = t.url;
     mp.onloadedmetadata = () => { if (pos > 2 && isFinite(mp.duration)) try { mp.currentTime = pos; } catch {} };
@@ -929,7 +948,7 @@ function startTrack(t, pos, paused) {
     const o = { videoId: t.vid, startSeconds: Math.floor(pos) };
     if (yt) { if (yt.loadVideoById) paused ? yt.cueVideoById(o) : yt.loadVideoById(o); return; }
     yt = new YT.Player('yt', {
-      width: 200, height: 200, videoId: t.vid,
+      width: '100%', height: '100%', videoId: t.vid,
       playerVars: { autoplay: paused ? 0 : 1, start: Math.floor(pos), playsinline: 1 },
       events: {
         onReady: e => e.target.setVolume(vol * 100),
