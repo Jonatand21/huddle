@@ -5,11 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Huddle</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<script>
+try {
+  if (localStorage.getItem('huddle-theme') === 'light') document.documentElement.dataset.theme = 'light';
+} catch {}
+</script>
 <style>
 :root{--bg0:#101a26;--bg1:#16222f;--bg2:#1c2b3b;--line:#2a3b4e;--tx:#e6edf4;--dim:#8ea1b5;--acc:#5fd3b3;--warn:#f2c14e;--bad:#ef6f6c}
+html[data-theme="light"]{--bg0:#edf4f9;--bg1:#f8fbfe;--bg2:#e5eff6;--line:#c5d7e4;--tx:#102b40;--dim:#557187;--acc:#00a0bd;--warn:#946000;--bad:#c63d50}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
 body{font:15px/1.45 'Bricolage Grotesque',system-ui,sans-serif;background:var(--bg0);color:var(--tx);display:flex}
+html[data-theme="light"] body{background-image:radial-gradient(ellipse at 20% 0%,rgba(0,160,189,.09),transparent 42%)}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -20,7 +27,9 @@ button{cursor:pointer;border:0;background:none}
 input{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:11px 13px;width:100%}
 .go{background:var(--acc);color:#07241b;font-weight:600;border-radius:8px;padding:11px}
 #side{width:250px;background:var(--bg1);border-right:1px solid var(--line);display:flex;flex-direction:column;flex:none}
-#side header{padding:16px;font-weight:800;font-size:20px;letter-spacing:-.5px;border-bottom:1px solid var(--line)}
+#side header{padding:16px;font-weight:800;font-size:20px;letter-spacing:-.5px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.theme-switch{display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;color:var(--tx);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;flex:none}
+.theme-switch:hover{background:var(--bg2)}
 #chans{flex:1;overflow:auto;padding:10px 8px}
 .grp{color:var(--dim);font-size:13px;padding:12px 8px 4px}
 .ch{display:flex;width:100%;gap:8px;padding:7px 10px;border-radius:6px;color:var(--dim);text-align:left}
@@ -43,6 +52,8 @@ input{background:var(--bg2);border:1px solid var(--line);border-radius:8px;paddi
 .mu:hover{background:var(--bg2);color:var(--tx)}
 .mu.off{color:var(--bad)}
 .mu + .mu{margin-left:0}
+html[data-theme="light"] #main{background-image:linear-gradient(rgba(0,116,157,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(0,116,157,.035) 1px,transparent 1px);background-size:32px 32px}
+html[data-theme="light"] .modal form,html[data-theme="light"] #ctx{box-shadow:0 18px 48px rgba(16,43,64,.16)}
 .tabs{display:flex;gap:4px;background:var(--bg2);padding:3px;border-radius:8px}
 .tabs button{flex:1;padding:7px;border-radius:6px;color:var(--dim)}
 .tabs .on{background:var(--bg0);color:var(--tx);font-weight:600}
@@ -93,7 +104,7 @@ input{background:var(--bg2);border:1px solid var(--line);border-radius:8px;paddi
 #users{width:200px;background:var(--bg1);border-left:1px solid var(--line);padding:14px 10px;flex:none;overflow:auto}
 #users .vm{padding-left:6px;color:var(--tx)}
 @media(max-width:800px){#side{width:160px}#users{display:block;width:150px;padding:10px 6px}}
-@media(max-width:520px){#side{width:128px}#users{width:116px;padding:8px 4px}#users .vm{gap:4px;padding:3px 2px;font-size:12px}#users .vm .av{width:18px;height:18px}#users .grp{padding-left:4px}}
+@media(max-width:520px){#side{width:128px}#side header{padding:10px 8px;align-items:stretch;flex-direction:column}#users{width:116px;padding:8px 4px}#users .vm{gap:4px;padding:3px 2px;font-size:12px}#users .vm .av{width:18px;height:18px}#users .grp{padding-left:4px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -113,7 +124,7 @@ input{background:var(--bg2);border:1px solid var(--line);border-radius:8px;paddi
 </div>
 
 <aside id="side">
-  <header>Huddle</header>
+  <header><span>Huddle</span><button class="theme-switch" id="theme" type="button" title="Switch to light mode" aria-label="Switch to light mode"><span id="theme-icon"></span><span id="theme-label">Light</span></button></header>
   <div id="chans"></div>
   <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill ic" id="mute"></button> <button class="pill bad" id="leave">Leave</button></span></div></div>
   <div id="me"><span class="av" id="meav"></span><span id="mename"></span><button class="mu" id="gear" title="Settings" aria-label="Settings"></button></div>
@@ -152,6 +163,8 @@ const MIC = ico('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a
 const MIC_OFF = ico('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M3 3l18 18"/>');
 const SPK = ico('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>');
 const SPK_OFF = ico('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/>');
+const SUN = ico('<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>');
+const MOON = ico('<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13z"/>');
 function setMuteIcon() {
   const b = $('#mute');
   b.innerHTML = muted ? MIC_OFF : MIC;
@@ -507,6 +520,17 @@ $('#rj').onclick = () => location.reload();
 
 /* ---------- settings ---------- */
 function setVol(v) { vol = v / 100; mp.volume = vol; yt && yt.setVolume && yt.setVolume(vol * 100); }
+function setTheme(theme) {
+  const light = theme === 'light';
+  document.documentElement.dataset.theme = light ? 'light' : 'dark';
+  const button = $('#theme'), label = light ? 'Switch to dark mode' : 'Switch to light mode';
+  $('#theme-icon').innerHTML = light ? MOON : SUN;
+  $('#theme-label').textContent = light ? 'Dark' : 'Light';
+  button.title = label; button.setAttribute('aria-label', label);
+  try { localStorage.setItem('huddle-theme', light ? 'light' : 'dark'); } catch {}
+}
+setTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+$('#theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
 $('#gear').innerHTML = ico('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>');
 $('#gear').onclick = () => {
   $('#set').classList.toggle('guest', !account);
