@@ -327,6 +327,7 @@ html[data-theme="light"] body{background:radial-gradient(900px 520px at 8% -12%,
 .av img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
 .picrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .picrow .av{width:46px;height:46px;font-size:18px}
+.av.lk{background:linear-gradient(150deg,#f3c07a,#c2792c);color:#2a1405;font-weight:800;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
 
 /* ---------- themes: the button and its list ---------- */
 :root{--link:#7fe9d0}
@@ -605,7 +606,7 @@ function trackVoice(snapshot) {
 
 /* ---------- @mentions ---------- */
 function nameRegex() {
-  const set = new Set(['ai']);
+  const set = new Set(['ai', 'luke', LUKE_NAME]);
   onlineList.forEach(u => set.add(u.name));
   knownNames.forEach(n => set.add(n));
   if (myName) set.add(myName);
@@ -673,10 +674,15 @@ const JENNY = (() => {
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">${rects}</svg>`
   );
 })();
+const LUKE_NAME = 'Luke Belmer'; // the second AI bot: a character, not an assistant
 let jennySrc = JENNY;
 { const probe = new Image(); probe.onload = () => { jennySrc = 'jenny.png'; }; probe.src = 'jenny.png'; } // use your own public/jenny.png if present
 function avatar(name, bot, hue, av) {
   const s = document.createElement('span');
+  if (bot && name === LUKE_NAME) { // Luke has his own warm tile, not Jenny's face
+    s.className = 'av lk'; s.textContent = 'L';
+    return s;
+  }
   if (bot) {
     s.className = 'av bot';
     const i = new Image(); i.alt = ''; i.src = jennySrc;
@@ -945,12 +951,12 @@ socket.on('typing', ({ channel: c, name }) => {
   clearTimeout(typeTO);
   typeTO = setTimeout(() => { $('#typing').textContent = ''; }, 3200);
 });
-socket.on('ai:state', ({ channel: c, on }) => {
+socket.on('ai:state', ({ channel: c, on, who }) => {
   document.querySelectorAll('#msgs .thinking').forEach(el => el.remove());
   if (!on || c !== channel) return;
   const box = $('#msgs'), d = document.createElement('div');
   d.className = 'thinking';
-  d.append('Jenny is thinking');
+  d.append((who || 'Jenny') + ' is thinking');
   for (let i = 0; i < 3; i++) d.append(document.createElement('i'));
   box.append(d); box.scrollTop = box.scrollHeight;
 });
@@ -969,6 +975,7 @@ function mentionCandidates(frag) {
   };
   onlineList.forEach(u => { if (u.id !== me) add(u.name); });
   add('ai', 'Ask Jenny AI');
+  add('luke', 'Ask Luke Belmer');
   return out.slice(0, 8);
 }
 function renderMentionPop() {
@@ -1420,7 +1427,7 @@ function openMenu(id, name, x, y) {
   const tgt = onlineList.find(u => u.id === id);
   const h = document.createElement('div'); h.className = 'ctxh';
   h.append(Object.assign(document.createElement('span'), { className: 'nm', textContent: name }));
-  const hb = (id === 'bot' || id === 'ai-bot') ? roleBadge('bot') : roleBadge(tgt?.role);
+  const hb = (id === 'bot' || id === 'ai-bot' || id === 'luke-bot') ? roleBadge('bot') : roleBadge(tgt?.role);
   if (hb) h.append(hb);
   ctx.append(h);
   const cmd = c => socket.emit('message', { channel, body: c });
@@ -1431,6 +1438,9 @@ function openMenu(id, name, x, y) {
     item('Skip track', () => cmd('!skip')); item('Stop and clear queue', () => cmd('!stop')); item('Show queue', () => cmd('!queue'));
   } else if (id === 'ai-bot') {
     item('Mention', () => insertMention('ai'));
+    item('Copy name', () => navigator.clipboard && navigator.clipboard.writeText(name));
+  } else if (id === 'luke-bot') {
+    item('Mention', () => insertMention('luke'));
     item('Copy name', () => navigator.clipboard && navigator.clipboard.writeText(name));
   } else if (id === me) {
     item('Open settings', () => $('#gear').click());
@@ -1465,7 +1475,7 @@ function bindUserContextMenu(el, id, name) {
     e.preventDefault();
     e.stopPropagation();
     const known = onlineList.find(u => u.id === id);
-    openMenu(id, name || known?.name || (id === 'bot' ? 'Jenny' : id), e.clientX, e.clientY);
+    openMenu(id, name || known?.name || (id === 'bot' ? 'Jenny' : id === 'ai-bot' ? 'Jenny AI' : id === 'luke-bot' ? LUKE_NAME : id), e.clientX, e.clientY);
   });
 }
 document.addEventListener('click', e => { if (!e.target.closest('#ctx')) closeMenu(); });
@@ -1486,7 +1496,7 @@ const IMG = ico('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9"
 const XI = ico('<path d="M6 6l12 12M18 6 6 18"/>', 16);
 $('#imgbtn').innerHTML = IMG;
 $('#sbbtn').innerHTML = ico('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>');
-const CMDS = [['help', 'Show all commands'], ['me', '<action>'], ['shrug', '[text]'], ['tableflip', '[text]'], ['unflip', '[text]'], ['flip', 'Flip a coin'], ['roll', '[2d6 | d20 | 100]'], ['poll', '"Question" "A" "B"'], ['gif', '[search]'], ['sound', '<name> (in voice)'], ['kick', '<name>', 1], ['ban', '<name>', 1]];
+const CMDS = [['help', 'Show all commands'], ['me', '<action>'], ['shrug', '[text]'], ['tableflip', '[text]'], ['unflip', '[text]'], ['flip', 'Flip a coin'], ['roll', '[2d6 | d20 | 100]'], ['poll', '"Question" "A" "B"'], ['gif', '[search]'], ['sound', '<name> (in voice)'], ['luke', '<anything>'], ['kick', '<name>', 1], ['ban', '<name>', 1]];
 const SB = [['airhorn', '📯'], ['rimshot', '🥁'], ['trombone', '🎺'], ['tada', '🎉'], ['boing', '🪀'], ['ding', '🔔'], ['drumroll', '🥁'], ['womp', '😞']];
 function addText(p, s) { // plain text with clickable http(s) links
   const re = /https?:\/\/[^\s<>"]+/g; let i = 0, x;
