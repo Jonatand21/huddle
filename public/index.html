@@ -221,7 +221,7 @@ html[data-theme="light"] .badge{color:#fff}
 #backup-link strong{font-size:13px;font-weight:800}
 #backup-link small{font-size:11px;opacity:.86}
 #ytbox.on~#backup-link{bottom:310px}
-@media(max-width:520px){#backup-link{right:12px;gap:8px;padding:9px 11px}#backup-link svg{width:22px;height:22px}#backup-link small{display:none}}
+@media(max-width:520px){#backup-link{right:12px;gap:8px;padding:9px 11px}#backup-link small{display:none}}
 .pill[hidden]{display:none}
 .pill.ic.on{background:var(--acc);border-color:var(--acc);color:#06241c}
 #vp div{flex-wrap:wrap}#vp div>span:first-child{flex:1 0 100%}#vp div>span:last-child{display:flex;gap:6px;flex-wrap:wrap}
@@ -462,8 +462,15 @@ body.call-open #ytbox{z-index:60}
 @media(prefers-reduced-motion:reduce){#share-status:not([hidden]){animation:none}}
 .share-card.self{align-self:start}
 .share-card .self-note{display:grid;place-items:center;flex:1;min-height:80px;margin:0;color:var(--dim);text-align:center}
+/* one icon size and one button height everywhere in the voice controls */
+.pill.ic svg,#actbtn svg,.call-controls .pill svg{width:18px;height:18px;flex:none}
+#vp .pill,.call-controls .pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;box-sizing:border-box}
+#vp .pill.ic{width:34px;padding:0}
+.call-controls .pill{height:38px}
+#actbtn{height:32px}
 /* activities */
-#act-bar{padding:8px 12px 0;border-top:1px solid var(--line);background:var(--bg0)}
+#act-bar{display:none;padding:8px 12px 0;border-top:1px solid var(--line);background:var(--bg0)}
+#vp.on~#act-bar{display:block} /* activities belong to the voice channel you are in */
 #act-bar+#me{border-top:0}
 #actbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
 #actbtn.live{background:var(--acc);border-color:var(--acc);color:#06241c}
