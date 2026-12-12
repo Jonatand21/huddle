@@ -143,6 +143,8 @@ Every user has one of four roles: **Owner**, **Admin**, **User** (default) or **
 
 When someone mutes their microphone, a muted-mic icon appears next to them in the voice channel list and the Online list, and next to your own name when you are the one muted. While connected, use **Expand voice room** to open a near-fullscreen view of everyone in the call. Mute, leave, or return to chat from the controls; press Escape to return.
 
+- **Screen sharing:** click the screen button while connected, then choose a screen, window or browser tab in your browser's picker. The video appears in the expanded voice room for everyone in the call. Click **Stop sharing** or use the browser's stop-sharing control to end it. Screen audio is not shared.
+
 ## Other server settings
 
 - `PORT` (defaults to `3000`; Render supplies this automatically)

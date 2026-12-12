@@ -203,7 +203,7 @@ async function setRole(u, role, notice) {
 
 const voiceState = () =>
   Object.fromEntries(Object.entries(voice).map(([r, m]) => {
-    const a = [...m].map(([id, name]) => ({ id, name, hue: users.get(id)?.hue, av: pic(users.get(id)), role: users.get(id)?.role, muted: !!users.get(id)?.muted, listen: !!users.get(id)?.listen }));
+    const a = [...m].map(([id, name]) => ({ id, name, hue: users.get(id)?.hue, av: pic(users.get(id)), role: users.get(id)?.role, muted: !!users.get(id)?.muted, listen: !!users.get(id)?.listen, screenSharing: !!users.get(id)?.screenSharing }));
     if ((music[r] && music[r].cur) || a.some((x) => x.listen)) a.push({ id: 'bot', name: BOT, bot: true });
     return [r, a];
   }));
@@ -832,7 +832,7 @@ io.on('connection', (socket) => {
     voice[r].delete(socket.id);
     socket.leave('v:' + r);
     for (const id of voice[r].keys()) io.to(id).emit('peer-left', socket.id);
-    u.room = null; u.muted = false; u.listen = false; u.await = 0;
+    u.room = null; u.muted = false; u.listen = false; u.screenSharing = false; u.await = 0;
     if (!voice[r].size) { delete music[r]; delete vctx[r]; }
     io.emit('voice', voiceState());
   };
@@ -852,7 +852,7 @@ io.on('connection', (socket) => {
         return socket.emit('joinerr', 'That name belongs to an account. Pick another or sign in.');
     }
     if (users.has(socket.id)) return;
-    users.set(socket.id, { id: socket.id, name, hue, av, account, room: null, role, admin: isMod(role), muted: false, tries: 0 });
+    users.set(socket.id, { id: socket.id, name, hue, av, account, room: null, role, admin: isMod(role), muted: false, screenSharing: false, tries: 0 });
     socket.emit('init', { id: socket.id, name, hue, av: av ? '/img/' + av : null, account: !!account, role, admin: isMod(role), text: Object.keys(text), voice: voiceState(), reactions: REACTIONS, gifs: !!(GIPHY_KEY || KLIPY_KEY) });
     if (isMod(role)) { socket.emit('bans', banList()); socket.emit('modlog', modLog); }
     // Send an explicit snapshot to the newly joined client as well as broadcasting
@@ -1228,6 +1228,12 @@ io.on('connection', (socket) => {
     const u = users.get(socket.id);
     if (!u || !u.room || u.muted === !!m) return;
     u.muted = !!m;
+    io.emit('voice', voiceState());
+  });
+  socket.on('screen:share', (sharing) => {
+    const u = users.get(socket.id);
+    if (!u || !u.room || u.screenSharing === !!sharing) return;
+    u.screenSharing = !!sharing;
     io.emit('voice', voiceState());
   });
   socket.on('signal', ({ to, data }) => io.to(to).emit('signal', { from: socket.id, data }));
