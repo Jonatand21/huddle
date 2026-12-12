@@ -71,6 +71,7 @@ input::placeholder{color:var(--dim);opacity:.8}
 #vp b{color:var(--acc);font-size:13px;font-weight:700}
 #vp div{display:flex;gap:6px;margin-top:6px;justify-content:space-between;align-items:center}
 #vp span{color:var(--dim);font-size:13px}
+#vp .vp-hint{margin-top:6px;color:var(--dim);font-size:12px;line-height:1.35}
 .pill{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-size:13px;font-weight:500;transition:background .1s,border-color .1s}
 .pill:hover{background:var(--bg3);border-color:var(--line2)}
 .pill.bad{background:var(--bad);border-color:var(--bad);color:#2b0907;font-weight:600}
@@ -200,10 +201,9 @@ html[data-theme="light"] .badge{color:#fff}
 #gg img{width:100%;height:100%;object-fit:cover;display:block}
 #gcr{font-size:11px;color:var(--dim);text-align:right}
 #mpop small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
-#rxp,#sbp{position:fixed;z-index:21;display:none;grid-template-columns:repeat(8,1fr);gap:2px;padding:6px;background:var(--bg1);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--shadow)}
-#rxp.on,#sbp.on{display:grid}
+#rxp{position:fixed;z-index:21;display:none;grid-template-columns:repeat(8,1fr);gap:2px;padding:6px;background:var(--bg1);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--shadow)}
+#rxp.on{display:grid}
 #rxp button{font-size:20px;padding:4px;border-radius:6px}#rxp button:hover{background:var(--bg2)}
-#sbp{grid-template-columns:repeat(2,1fr);width:230px}#sbp button{padding:8px;border-radius:6px;text-align:left;font-size:13px;background:var(--bg2)}#sbp button:hover{background:var(--bg3)}
 #lb{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:rgba(4,9,14,.88);cursor:zoom-out;padding:16px}
 #lb.on{display:grid}#lb img{max-width:100%;max-height:100%;border-radius:8px}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:25;background:var(--bg3);border:1px solid var(--line2);border-radius:20px;padding:6px 14px;font-size:13px;box-shadow:var(--shadow);display:none}
@@ -314,7 +314,6 @@ html[data-theme="light"] body{background:radial-gradient(900px 520px at 8% -12%,
 #ctx .ctxh{padding:7px 10px 9px}
 #ctx button{border-radius:8px;padding:8px 10px}
 #rxp button{border-radius:8px}
-#sbp button{border-radius:8px}
 .modal{background:rgba(4,9,14,.74);backdrop-filter:blur(3px)}
 .modal form{border-radius:18px;border-color:var(--line2);padding:26px}
 #toast{border-radius:999px;background:color-mix(in srgb,var(--bg3) 94%,transparent);padding:8px 16px}
@@ -360,10 +359,6 @@ html[data-theme="light"] body{background:radial-gradient(900px 520px at 8% -12%,
 :root{--link:#7fe9d0}
 #side header{position:relative}
 .head-actions{display:flex;align-items:center;gap:6px;flex:none}
-#invite{width:32px;height:32px;color:var(--dim)}
-#invite:hover{color:var(--tx)}
-#main header .top-actions{display:flex;align-items:center;gap:4px}
-#main header .top-actions button{width:36px;height:36px}
 #searchbar,#pinpanel{padding:10px 18px;background:color-mix(in srgb,var(--bg1) 92%,transparent);border-bottom:1px solid var(--line)}
 #searchbar[hidden],#pinpanel[hidden],#reply-preview[hidden]{display:none}
 .search-row,.panel-head{display:flex;align-items:center;gap:8px}
@@ -463,22 +458,11 @@ body.call-open #ytbox{z-index:60}
 .share-card.self{align-self:start}
 .share-card .self-note{display:grid;place-items:center;flex:1;min-height:80px;margin:0;color:var(--dim);text-align:center}
 /* one icon size and one button height everywhere in the voice controls */
-.pill.ic svg,#actbtn svg,.call-controls .pill svg{width:18px;height:18px;flex:none}
+.pill.ic svg,.call-controls .pill svg{width:18px;height:18px;flex:none}
 #vp .pill,.call-controls .pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;box-sizing:border-box}
-#vp .pill.ic{width:34px;padding:0}
+#vp .pill[hidden]{display:none}
 .call-controls .pill{height:38px}
-#actbtn{height:32px}
-/* voice controls repeated in the chat header, so they are reachable from any channel */
-.vquick{display:flex;align-items:center;gap:4px}
-.vquick[hidden]{display:none}
-#main header .vquick .pill{width:34px;height:34px}
-@media(max-width:600px){#main header .vquick .pill[data-q=lsbtn],#main header .vquick .pill[data-q=expand-call]{display:none}}
 /* activities */
-#act-bar{display:none;padding:8px 12px 0;border-top:1px solid var(--line);background:var(--bg0)}
-#vp.on~#act-bar{display:block} /* activities belong to the voice channel you are in */
-#act-bar+#me{border-top:0}
-#actbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
-#actbtn.live{background:var(--acc);border-color:var(--acc);color:#06241c}
 #act{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:70;width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:14px 16px 16px;background:var(--bg1);border:1px solid var(--line2);border-radius:16px;box-shadow:var(--shadow)}
 #act[hidden]{display:none}
 #act .ah{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px}
@@ -532,14 +516,13 @@ body.call-open #ytbox{z-index:60}
 </div>
 
 <aside id="side">
-  <header><span>Huddle</span><span class="head-actions"><button class="pill ic" id="invite" type="button" title="Copy invite link" aria-label="Copy invite link"></button><button class="theme-switch" id="theme" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="listbox" aria-expanded="false"><span class="tsw" id="tsw" aria-hidden="true"></span><span class="chev" aria-hidden="true"></span></button></span><div id="themepop" role="listbox" aria-label="Theme"></div></header>
+  <header><span>Huddle</span><span class="head-actions"><button class="theme-switch" id="theme" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="listbox" aria-expanded="false"><span class="tsw" id="tsw" aria-hidden="true"></span><span class="chev" aria-hidden="true"></span></button></span><div id="themepop" role="listbox" aria-label="Theme"></div></header>
   <div id="chans"></div>
-  <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill ic" id="mute"></button> <button class="pill ic" id="lsbtn" title="Let Jenny listen" aria-label="Let Jenny listen" aria-pressed="false"></button> <button class="pill ic" id="sbbtn" title="Soundboard" aria-label="Soundboard"></button> <button class="pill" id="ytbtn" title="Show or hide the video" aria-label="Show or hide the video" aria-pressed="false" hidden>Video</button> <button class="pill" id="share-status" type="button" hidden>View shared screen</button> <button class="pill ic" id="screen-share" type="button" title="Share your screen" aria-label="Share your screen" aria-pressed="false"></button> <button class="pill ic" id="expand-call" type="button" title="Expand voice room" aria-label="Expand voice room" aria-expanded="false"></button> <button class="pill bad" id="leave">Leave</button></span></div></div>
-  <div id="act-bar"><button type="button" class="pill" id="actbtn" aria-haspopup="dialog"></button></div>
-  <div id="me"><span class="av" id="meav"></span><span id="mename"></span><span class="role" id="merole" hidden></span><span class="mic-off" id="memute" hidden></span><button class="mu" id="gear" title="Settings" aria-label="Settings"></button></div>
+  <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill" id="ytbtn" title="Show or hide the video" aria-label="Show or hide the video" aria-pressed="false" hidden>Video</button> <button class="pill" id="share-status" type="button" hidden>View shared screen</button> <button class="pill bad" id="leave">Leave</button></span></div><p class="vp-hint">Type /mute, /jenny, /screen, /room, /activity or /leave in chat.</p></div>
+  <div id="me"><span class="av" id="meav"></span><span id="mename"></span><span class="role" id="merole" hidden></span><span class="mic-off" id="memute" hidden></span></div>
 </aside>
 <main id="main">
-  <header class="top"><button type="button" class="pill ic only-sm" id="menu" aria-label="Show channels" aria-expanded="false"></button><span id="title"></span><span class="vquick" id="vquick" hidden aria-label="Voice controls"></span><span class="top-actions"><button type="button" class="pill ic" id="search-toggle" aria-label="Search messages" title="Search messages"></button><button type="button" class="pill ic" id="pins-toggle" aria-label="View pinned messages" title="View pinned messages"></button></span><button type="button" class="pill ic only-sm" id="who" aria-label="Show people" aria-expanded="false"></button></header>
+  <header class="top"><button type="button" class="pill ic only-sm" id="menu" aria-label="Show channels" aria-expanded="false"></button><span id="title"></span><button type="button" class="pill ic only-sm" id="who" aria-label="Show people" aria-expanded="false"></button></header>
   <section id="searchbar" hidden aria-label="Search messages"><div class="search-row"><input id="search-input" type="search" maxlength="100" placeholder="Search this channel" aria-label="Search current channel messages" autocomplete="off"><button type="button" class="pill ic" id="search-close" aria-label="Close search"></button></div><div id="search-results" role="list"></div></section>
   <section id="pinpanel" hidden aria-label="Pinned messages"><div class="panel-head"><span>Pinned messages</span><button type="button" class="pill ic" id="pins-close" aria-label="Close pinned messages"></button></div><div id="pin-list" role="list"></div></section>
   <section id="share-dock" hidden aria-label="Shared screens and video"><div class="yt-slot" id="yt-slot-dock" hidden></div></section>
@@ -591,7 +574,7 @@ body.call-open #ytbox{z-index:60}
 <div id="scrim" hidden></div>
 <div id="ctx" role="menu"></div>
 <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
-<div id="sbp"></div><div id="lb" role="dialog" aria-label="Picture"><img alt=""></div><div id="toast" role="status"></div>
+<div id="lb" role="dialog" aria-label="Picture"><img alt=""></div><div id="toast" role="status"></div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
@@ -631,13 +614,10 @@ const SPK_OFF = ico('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 
 const HASH = ico('<path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/>', 16);
 const SPK_CH = ico('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>', 16);
 const TICK = ico('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 16);
-const LINK = ico('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>', 16);
 const PIN_ICON = ico('<path d="m16 3 5 5-4 1-4 5-1 4-2-2-4 1-2-2 4-1 1-4 5-4z"/><path d="m9 15-5 6"/>', 16);
-const EXPAND_ICON = ico('<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/>', 16);
 const CLOSE_ICON = ico('<path d="M6 6l12 12M18 6 6 18"/>', 16);
 const SHARE_ICON = ico('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M8 9h8M12 7v4"/>', 16);
 const STOP_SHARE_ICON = ico('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M9 10h6M8 21h8M12 17v4"/>', 16);
-$('#invite').innerHTML = LINK;
 async function copyInvite() {
   const url = location.origin + '/';
   try {
@@ -653,15 +633,10 @@ async function copyInvite() {
     toast('Invite link copied');
   } catch { toast('Could not copy. The link is ' + url); }
 }
-$('#invite').onclick = copyInvite;
 $('#invite-login').onclick = copyInvite;
 const MIC_OFF_S = ico('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M3 3l18 18"/>', 15);
 function setMuteIcon() {
-  const b = $('#mute');
-  b.innerHTML = muted ? MIC_OFF : MIC;
-  b.classList.toggle('off', muted);
   const l = muted ? 'Unmute microphone' : 'Mute microphone';
-  b.title = l; b.setAttribute('aria-label', l);
   const callMute = $('#call-mute');
   callMute.innerHTML = (muted ? MIC_OFF : MIC) + `<span>${l}</span>`;
   callMute.setAttribute('aria-label', l);
@@ -1148,9 +1123,6 @@ function renderPinnedMessages(list) {
     b.append(Object.assign(document.createElement('small'), { textContent: `${m.name || 'Message'} · pinned by ${pin.pinnedBy || 'a member'}` }));
     b.onclick = () => jumpToMessage(pin.mid); box.append(b);
   });
-  const toggle = $('#pins-toggle');
-  const label = channelPins.length ? `View ${channelPins.length} pinned message${channelPins.length === 1 ? '' : 's'}` : 'View pinned messages';
-  toggle.title = label; toggle.setAttribute('aria-label', label);
   const ids = new Set(channelPins.map(pin => String(pin.mid)));
   document.querySelectorAll('#msgs .m[data-mid]').forEach(row => {
     const mid = row.dataset.mid, pinned = ids.has(mid), button = row.querySelector('[data-pin]');
@@ -1184,18 +1156,21 @@ function searchMessages() {
     renderSearchResults(result && result.results || [], query);
   }), 250);
 }
-$('#search-toggle').innerHTML = ico('<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>');
-$('#pins-toggle').innerHTML = PIN_ICON;
 $('#search-close').innerHTML = ico('<path d="M6 6l12 12M18 6 6 18"/>', 16);
 $('#pins-close').innerHTML = ico('<path d="M6 6l12 12M18 6 6 18"/>', 16);
-$('#search-toggle').onclick = () => {
-  const open = $('#searchbar').hidden;
-  $('#pinpanel').hidden = true; $('#searchbar').hidden = !open;
-  if (open) { $('#search-input').focus(); searchMessages(); } else searchRequest++;
-};
+// Search and pins have no buttons in the header: /search [text] and /pins open them.
+function openSearch(text) {
+  $('#pinpanel').hidden = true; $('#searchbar').hidden = false;
+  const input = $('#search-input');
+  if (text != null) input.value = text;
+  input.focus(); searchMessages();
+}
+function togglePins() {
+  $('#searchbar').hidden = true; searchRequest++;
+  $('#pinpanel').hidden = !$('#pinpanel').hidden;
+}
 $('#search-close').onclick = () => { $('#searchbar').hidden = true; searchRequest++; };
 $('#search-input').addEventListener('input', searchMessages);
-$('#pins-toggle').onclick = () => { $('#searchbar').hidden = true; $('#pinpanel').hidden = !$('#pinpanel').hidden; };
 $('#pins-close').onclick = () => { $('#pinpanel').hidden = true; };
 function addMsg(m) {
   const box = $('#msgs'); box.querySelector('.empty')?.remove();
@@ -1468,10 +1443,6 @@ function renderShareStatus() {
 function setShareButtons() {
   const sharing = !!screenStream;
   const label = sharing ? 'Stop sharing screen' : 'Share your screen';
-  const button = $('#screen-share');
-  button.innerHTML = sharing ? STOP_SHARE_ICON : SHARE_ICON;
-  button.title = label; button.setAttribute('aria-label', label);
-  button.setAttribute('aria-pressed', sharing ? 'true' : 'false');
   $('#call-share').innerHTML = (sharing ? STOP_SHARE_ICON : SHARE_ICON) + `<span>${sharing ? 'Stop sharing' : 'Share screen'}</span>`;
   $('#call-share').setAttribute('aria-label', label);
   $('#call-share').setAttribute('aria-pressed', sharing ? 'true' : 'false');
@@ -1606,7 +1577,6 @@ function openCallRoom() {
   $('#call-overlay').hidden = false;
   document.body.classList.add('call-open');
   renderDock();
-  $('#expand-call').setAttribute('aria-expanded', 'true');
   $('#call-close').focus();
 }
 function closeCallRoom(restoreFocus) {
@@ -1615,15 +1585,11 @@ function closeCallRoom(restoreFocus) {
   overlay.hidden = true;
   document.body.classList.remove('call-open');
   renderDock();
-  $('#expand-call').setAttribute('aria-expanded', 'false');
-  if (restoreFocus !== false && room) $('#expand-call').focus();
+  if (restoreFocus !== false && room) $('#in').focus();
 }
-$('#expand-call').innerHTML = EXPAND_ICON;
 $('#call-close').innerHTML = CLOSE_ICON;
-$('#expand-call').onclick = openCallRoom;
 $('#call-close').onclick = () => closeCallRoom();
-$('#call-mute').onclick = () => $('#mute').click();
-$('#screen-share').onclick = toggleScreenShare;
+$('#call-mute').onclick = () => setMuted(!muted);
 $('#call-share').onclick = toggleScreenShare;
 $('#share-status').onclick = openCallRoom;
 $('#call-leave').onclick = () => { leaveVoice(); $('#in').focus(); };
@@ -1667,13 +1633,15 @@ function leaveVoice(silent) {
   if (!silent) playSound('vleave');
 }
 $('#leave').onclick = () => leaveVoice();
-$('#mute').onclick = () => {
-  muted = !muted;
+// Mute or unmute your microphone (/mute and /unmute, and the button in the expanded voice room).
+function setMuted(on) {
+  if (!local || muted === !!on) return;
+  muted = !!on;
   local.getAudioTracks().forEach(t => t.enabled = !muted);
   socket.emit('voice:mute', muted); // lets everyone see the muted-mic icon next to you
   store.micMuted = muted; saveStore();
   setMuteIcon(); playSound(muted ? 'mute' : 'unmute'); syncListen(); // recognition uses the mic directly, so muting must stop it
-};
+}
 /* ---------- music bot (everyone in the channel plays the same track, in sync) ---------- */
 const mp = new Audio(); let vol = (Number.isFinite(+store.musicVol) && store.musicVol != null ? Math.min(100, Math.max(0, +store.musicVol)) : 60) / 100, cur = null, yt = null; mp.volume = vol;
 mp.onended = () => cur && socket.emit('music:ended', { id: cur.id });
@@ -1745,30 +1713,6 @@ socket.on('music', s => {
   else setPause(s.paused);
 });
 
-/* ---------- voice controls in the chat header (each button presses the sidebar button, and copies its state) ---------- */
-const GAME_ICON = ico('<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M15.5 11h.01M18 13.5h.01"/>');
-const LEAVE_ICON = ico('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>');
-const VQ = ['mute', 'lsbtn', 'screen-share', 'expand-call', 'actbtn', 'leave'].map(id => {
-  const orig = document.getElementById(id), b = document.createElement('button');
-  b.type = 'button'; b.dataset.q = id; b.onclick = () => orig.click();
-  $('#vquick').append(b); return { id, orig, b };
-});
-function syncVQ() {
-  $('#vquick').hidden = !$('#vp').classList.contains('on');
-  VQ.forEach(({ id, orig, b }) => {
-    const isOn = orig.classList.contains('on') || orig.classList.contains('live'), isOff = orig.classList.contains('off');
-    b.className = 'pill ic' + (isOn ? ' on' : '') + (isOff ? ' off' : '') + (id === 'leave' ? ' bad' : '');
-    b.innerHTML = id === 'actbtn' ? GAME_ICON : id === 'leave' ? LEAVE_ICON : orig.innerHTML;
-    const label = id === 'actbtn' ? 'Activities' : id === 'leave' ? 'Leave voice' : (orig.title || orig.getAttribute('aria-label') || id);
-    b.title = label; b.setAttribute('aria-label', label);
-    if (orig.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', orig.getAttribute('aria-pressed')); else b.removeAttribute('aria-pressed');
-    b.hidden = orig.hidden;
-  });
-}
-const vqObs = new MutationObserver(syncVQ);
-VQ.forEach(({ orig }) => vqObs.observe(orig, { attributes: true, childList: true, subtree: true }));
-vqObs.observe($('#vp'), { attributes: true, attributeFilter: ['class'] });
-syncVQ();
 
 /* ---------- activities: a shared game for everyone in the voice channel ---------- */
 const ACTIVITIES = [
@@ -1776,12 +1720,10 @@ const ACTIVITIES = [
   { id: 'tictactoe', name: 'Tic-Tac-Toe', blurb: 'Take turns placing X and O. First to get three in a row wins.' }
 ];
 let act = null, actBuf = '', actOpen = false, actBusy = false;
-$('#actbtn').innerHTML = ico('<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M15.5 11h.01M18 13.5h.01"/>', 16) + '<span>Activities</span>';
 const activityName = type => ACTIVITIES.find(item => item.id === type)?.name || 'Activity';
-function renderActBtn() { $('#actbtn').classList.toggle('live', !!act && act.status === 'playing' && !actOpen); }
-function setActOpen(on) { actOpen = !!on; $('#act').hidden = !actOpen; if (actOpen) renderAct(); renderActBtn(); }
+// No Activities button: /activity opens the games, /activity wordle and /activity tictactoe start one.
+function setActOpen(on) { actOpen = !!on; $('#act').hidden = !actOpen; if (actOpen) renderAct(); }
 function actClear() { act = null; actBuf = ''; setActOpen(false); }
-$('#actbtn').onclick = () => { if (!room) return toast('Join a voice channel to start an activity.'); setActOpen(!actOpen); };
 socket.on('activity', a => {
   if (!room) return;
   const fresh = a && (!act || act.id !== a.id), ended = !a && act;
@@ -1789,7 +1731,6 @@ socket.on('activity', a => {
   if (fresh) { actBuf = ''; actBusy = false; if (a.status === 'playing') { if (a.by !== myName) toast(a.by + ' started ' + activityName(a.type)); setActOpen(true); } }
   if (ended) { actBuf = ''; toast('The activity ended'); }
   if (actOpen) renderAct();
-  renderActBtn();
 });
 function actBtn(label, fn, cls) { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'pill' + (cls ? ' ' + cls : ''), textContent: label }); b.onclick = fn; return b; }
 function renderTicTacToe(box) {
@@ -2012,7 +1953,6 @@ function openThemes(open) {
   document.addEventListener('click', e => { if (!e.target.closest('#themepop,#theme')) openThemes(false); });
 }
 setTheme(document.documentElement.dataset.theme || 'midnight');
-$('#gear').innerHTML = ico('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>');
 // Keyboard users stay inside the settings window, and get focus back when it closes.
 let setReturnFocus = null;
 const focusablesIn = box => [...box.querySelectorAll('button,input,select,textarea,a[href]')].filter(el => !el.disabled && el.offsetParent !== null);
@@ -2031,7 +1971,8 @@ $('#set').addEventListener('keydown', e => {
   if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
-$('#gear').onclick = () => {
+// Settings has no button: /settings opens it, and so does right-clicking your own name.
+function openSettings() {
   $('#set').classList.toggle('guest', !account);
   $('#acct').textContent = account ? 'These settings are saved to your account.' : 'You are a guest. Create an account to save settings and keep your name.';
   $('#sn').value = prefs.displayName; $('#sn').placeholder = 'Same as your username';
@@ -2041,7 +1982,7 @@ $('#gear').onclick = () => {
   $('#so').textContent = account ? 'Sign out' : 'Sign in';
   showPic();
   showSettings(true);
-};
+}
 $('#sk').onclick = () => showSettings(false);
 
 /* ---------- profile picture ---------- */
@@ -2153,7 +2094,7 @@ function openMenu(id, name, x, y) {
     item('Mention', () => insertMention('luke'));
     item('Copy name', () => navigator.clipboard && navigator.clipboard.writeText(name));
   } else if (id === me) {
-    item('Open settings', () => $('#gear').click());
+    item('Open settings', openSettings);
   } else {
     if (a) {
       slider('Volume', userVol.get(id) ?? 100, v => { userVol.set(id, v); a.volume = v / 100; rememberUser(id); });
@@ -2209,8 +2150,7 @@ const REPLY_ICON = ico('<path d="M9 17 4 12l5-5"/><path d="M20 19v-2a5 5 0 0 0-5
 const IMG = ico('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>');
 const XI = ico('<path d="M6 6l12 12M18 6 6 18"/>', 16);
 $('#imgbtn').innerHTML = IMG;
-$('#sbbtn').innerHTML = ico('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>');
-const CMDS = [['help', 'Show all commands'], ['join', '<voice channel>'], ['leave', 'Leave voice'], ['mute', 'Mute your mic'], ['unmute', 'Unmute your mic'], ['jenny', '[on | off] Let Jenny listen'], ['screen', 'Start / stop sharing your screen'], ['room', 'Open the voice room'], ['video', 'Show / hide the music video'], ['activity', '[wordle | tictactoe | stop]'], ['me', '<action>'], ['shrug', '[text]'], ['tableflip', '[text]'], ['unflip', '[text]'], ['flip', 'Flip a coin'], ['roll', '[2d6 | d20 | 100]'], ['poll', '"Question" "A" "B"'], ['gif', '[search]'], ['sound', '<name> (in voice)'], ['luke', '<anything>'], ['kick', '<name>', 1], ['ban', '<name>', 1]];
+const CMDS = [['help', 'Show all commands'], ['search', '[text] Find messages here'], ['pins', 'Show pinned messages'], ['settings', 'Open settings'], ['invite', 'Copy the invite link'], ['join', '<voice channel>'], ['leave', 'Leave voice'], ['mute', 'Mute your mic'], ['unmute', 'Unmute your mic'], ['jenny', '[on | off] Let Jenny listen'], ['screen', 'Start / stop sharing your screen'], ['room', 'Open the voice room'], ['video', 'Show / hide the music video'], ['activity', '[wordle | tictactoe | stop]'], ['me', '<action>'], ['shrug', '[text]'], ['tableflip', '[text]'], ['unflip', '[text]'], ['flip', 'Flip a coin'], ['roll', '[2d6 | d20 | 100]'], ['poll', '"Question" "A" "B"'], ['gif', '[search]'], ['sound', '<name> (in voice)'], ['luke', '<anything>'], ['kick', '<name>', 1], ['ban', '<name>', 1]];
 const SB = [['airhorn', '📯'], ['rimshot', '🥁'], ['trombone', '🎺'], ['tada', '🎉'], ['boing', '🪀'], ['ding', '🔔'], ['drumroll', '🥁'], ['womp', '😞']];
 function addText(p, s) { // plain text with clickable http(s) links
   const re = /https?:\/\/[^\s<>"]+/g; let i = 0, x;
@@ -2225,7 +2165,7 @@ function addText(p, s) { // plain text with clickable http(s) links
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2500); }
 function openLight(src, alt) { const i = $('#lb img'); i.src = src; i.alt = alt || ''; $('#lb').classList.add('on'); }
 $('#lb').onclick = () => $('#lb').classList.remove('on');
-function closePops() { $('#lb').classList.remove('on'); $('#rxp')?.classList.remove('on'); $('#sbp').classList.remove('on'); $('#gifp').hidden = true; }
+function closePops() { $('#lb').classList.remove('on'); $('#rxp')?.classList.remove('on'); $('#gifp').hidden = true; }
 function attEl(a, box, stick) {
   // The small preview loads first; clicking it opens the full picture.
   const i = new Image(); i.className = 'att'; i.alt = a.alt || 'Picture'; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.src = a.thumb || a.url;
@@ -2381,15 +2321,8 @@ const FX = {
 };
 function playBoard(id) { if (!sound.on || !sound.vol || !FX[id]) return; const c = sfxCtx(); if (c && c.state === 'running') FX[id](c, c.currentTime + .02, sound.vol / 100); }
 socket.on('soundboard', s => { playBoard(s.id); toast(s.name + ' played ' + s.id); });
-const sbp = $('#sbp');
-SB.forEach(([id, e]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = e + ' ' + id; b.onclick = () => socket.emit('soundboard:play', id); sbp.append(b); });
-$('#sbbtn').onclick = e => {
-  e.stopPropagation(); sbp.classList.toggle('on'); const r = $('#vp').getBoundingClientRect();
-  sbp.style.left = r.left + 'px'; sbp.style.bottom = (innerHeight - r.top + 6) + 'px'; sbp.style.top = 'auto';
-};
 document.addEventListener('click', e => {
   if (!e.target.closest('#rxp')) rxp.classList.remove('on');
-  if (!e.target.closest('#sbp')) sbp.classList.remove('on');
   if (!e.target.closest('#gifp,#gifbtn')) $('#gifp').hidden = true;
 });
 /* slash commands the browser handles itself (the rest go to the server) */
@@ -2403,11 +2336,11 @@ function voiceCommand(c, a) {
   }
   if (!room) return sys('Join a voice channel first (/join <name>).');
   if (c === 'leave') leaveVoice();
-  else if (c === 'mute' || c === 'unmute') { if (muted !== (c === 'mute')) $('#mute').click(); }
+  else if (c === 'mute' || c === 'unmute') setMuted(c === 'mute');
   else if (c === 'jenny') {
-    if ($('#lsbtn').hidden) return sys('Jenny cannot listen in this browser. Try Chrome, Edge or Safari.');
-    const want = a === 'on' ? true : a === 'off' ? false : !wantListen;
-    if (want !== wantListen) $('#lsbtn').click();
+    if (!canListen) return sys('Jenny cannot listen in this browser. Try Chrome, Edge or Safari.');
+    const want = a === 'off' ? false : a === 'on' ? true : !wantListen;
+    if (want !== wantListen) toggleListen();
   }
   else if (c === 'screen') toggleScreenShare();
   else if (c === 'room') openCallRoom();
@@ -2416,14 +2349,18 @@ function voiceCommand(c, a) {
     const game = { wordle: 'wordle', tictactoe: 'tictactoe', ttt: 'tictactoe', 'tic-tac-toe': 'tictactoe' }[a];
     if (a === 'stop') socket.emit('activity:stop');
     else if (game) socket.emit('activity:start', game);
-    else setActOpen(true);
+    else setActOpen(!actOpen);
   }
 }
 function runCommand(b) {
   const m = b.match(/^\/([a-z]+)(?:\s+([\s\S]*))?$/i); if (!m) return false;
   const c = m[1].toLowerCase(), a = (m[2] || '').trim();
-  if (c === 'help') { sys('Commands:\n' + CMDS.filter(x => !x[2] || isAdmin).map(x => '/' + x[0] + ' ' + x[1]).join('\n') + '\nMusic: !play, !pause, !resume, !skip, !stop, !queue\nAI: @AI <question> or !ai <question>\nUse a message toolbar to reply, pin, react or delete. Search and pinned messages are in the channel header. Paste or drop a picture to send it.'); return true; }
+  if (c === 'help') { sys('Commands:\n' + CMDS.filter(x => !x[2] || isAdmin).map(x => '/' + x[0] + ' ' + x[1]).join('\n') + '\nMusic: !play, !pause, !resume, !skip, !stop, !queue\nAI: @AI <question> or !ai <question>\nUse a message toolbar to reply, pin, react or delete. /search <text> finds messages here and /pins shows pinned ones. Paste or drop a picture to send it.'); return true; }
   if (VOICE_CMDS.includes(c)) { voiceCommand(c, a.toLowerCase()); return true; }
+  if (c === 'search') { openSearch(a); return true; }
+  if (c === 'pins') { togglePins(); return true; }
+  if (c === 'settings') { openSettings(); return true; }
+  if (c === 'invite') { copyInvite(); return true; }
   if (c === 'gif') { openGif(a); return true; }
   if (c === 'sound') {
     const id = a.toLowerCase();
@@ -2445,10 +2382,8 @@ function runCommand(b) {
 /* ---------- Jenny listens to the call and answers out loud ---------- */
 // Everyone who opts in is transcribed by their own browser (the Web Speech API); only the text goes to the server.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const BOTI = ico('<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/>');
+const canListen = !!(SR && canSpeak); // Jenny can only hear you in Chrome, Edge and Safari
 let wantListen = false, rec = null, ttsN = 0, preDuck = null;
-$('#lsbtn').innerHTML = BOTI;
-if (!SR || !canSpeak) $('#lsbtn').hidden = true;
 const vlang = () => { try { return localStorage.getItem('huddle-vlang') || ''; } catch { return ''; } };
 function syncListen() { // run whenever mute, voice room, Jenny's own speech or the toggle changes
   const want = wantListen && room && !muted && !ttsN;
@@ -2465,18 +2400,16 @@ function syncListen() { // run whenever mute, voice room, Jenny's own speech or 
 }
 function restartRec() { if (rec) { const r = rec; rec = null; try { r.abort(); } catch {} } syncListen(); }
 function setListen(on, silent) {
-  wantListen = on; const b = $('#lsbtn');
-  b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
-  const l = on ? 'Jenny is listening to your microphone. Click to stop.' : 'Let Jenny listen (say "Jenny, ...")';
-  b.title = l; b.setAttribute('aria-label', l);
+  wantListen = on;
   if (!silent) socket.emit('voice:listen', on);
   syncListen();
 }
-$('#lsbtn').onclick = () => {
-  if (!room) return;
+// /jenny turns this on and off; there is no robot button any more.
+function toggleListen() {
+  if (!room) return sys('Join a voice channel first (/join <name>).');
   if (!wantListen && !confirm('Let Jenny listen to your microphone?\n\nYour browser turns your speech into text (in Chrome the audio is processed by Google). Jenny only answers when you say "Jenny", and everyone in the channel is told that you turned this on.')) return;
   setListen(!wantListen);
-};
+}
 function duck(on) { // lower the music while Jenny talks
   if (on && preDuck == null) { preDuck = vol * 100; setVol(Math.min(preDuck, 20)); }
   else if (!on && preDuck != null) { setVol(preDuck); preDuck = null; }

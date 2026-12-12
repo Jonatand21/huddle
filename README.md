@@ -89,15 +89,15 @@ When running on Render without `DATABASE_URL`, account registration is disabled 
 - **GIFs:** click **GIF** or type `/gif cats`. Needs `GIPHY_API_KEY` or `KLIPY_API_KEY` on the server (`GIF_RATING` optional, default `pg-13`).
 - **Reactions:** hover a message and click the smiley, then click a reaction chip to add or remove yours.
 - **Replies:** use a message's reply button to add a quoted preview to your next message. Click a quote to jump back to its original while it is in recent history.
-- **Pins:** use the pin button on a message, then the pin icon in the channel header to find pinned messages. Pins stay available even when they fall outside the newest 100 messages.
-- **Search:** use the search icon in a channel header to find text in that channel's recent messages and pinned messages.
+- **Pins:** use the pin button on a message, then type `/pins` to find pinned messages. Pins stay available even when they fall outside the newest 100 messages.
+- **Search:** type `/search <text>` to find text in that channel's recent messages and pinned messages. `/search` alone opens the search field.
 - **Delete:** authors can delete their own messages; owners and admins can delete any.
-- **Soundboard:** in a voice channel, click the note button or type `/sound airhorn`. Sounds: airhorn, rimshot, trombone, tada, boing, ding, drumroll, womp.
-- **Profile picture:** open **Settings** (the sliders button at the bottom left) and choose a picture under **Profile picture**. Your browser crops it to a square and shrinks it to 256 pixels, then it shows next to your name in chat, in the Online list and in voice channels. Use **Remove** to go back to your letter avatar. Guests keep their picture until they leave.
+- **Soundboard:** in a voice channel, type `/sound airhorn`. Type `/sound` to see every sound. Sounds: airhorn, rimshot, trombone, tada, boing, ding, drumroll, womp.
+- **Profile picture:** type `/settings` in chat (or right-click your own name) and choose a picture under **Profile picture**. Your browser crops it to a square and shrinks it to 256 pixels, then it shows next to your name in chat, in the Online list and in voice channels. Use **Remove** to go back to your letter avatar. Guests keep their picture until they leave.
 - **Links** in messages are clickable.
 - **Typing:** other people in the channel see "Ada is typing…" under the messages. When you ask Jenny AI something, everyone in the channel sees "Jenny is thinking…" until the answer arrives.
 
-Slash commands (type `/` to see suggestions, `/help` lists them): `/me`, `/shrug`, `/tableflip`, `/unflip`, `/flip`, `/roll 2d6`, `/poll "Question" "A" "B"`, `/gif`, `/sound`, and for owners and admins `/kick name` and `/ban name`.
+Slash commands (type `/` to see suggestions, `/help` lists them): `/search`, `/pins`, `/settings`, `/invite`, `/me`, `/shrug`, `/tableflip`, `/unflip`, `/flip`, `/roll 2d6`, `/poll "Question" "A" "B"`, `/gif`, `/sound`, and for owners and admins `/kick name` and `/ban name`.
 
 ## Music and video
 
@@ -105,7 +105,7 @@ In a voice channel, `!play <YouTube link>` (or asking Jenny AI to play something
 
 ## Voice controls from anywhere
 
-While you are in a voice channel, the main voice buttons (mute, Jenny, screen share, voice room, activities and leave) are repeated in the header of the chat, so you can reach them from any text channel. They can also be typed as commands:
+While you are in a voice channel, the voice controls are commands, so you can use them from any text channel:
 
 - `/join <voice channel>` and `/leave`
 - `/mute` and `/unmute`
@@ -114,9 +114,11 @@ While you are in a voice channel, the main voice buttons (mute, Jenny, screen sh
 - `/video` shows or hides the music video
 - `/activity` opens Activities, `/activity wordle` or `/activity tictactoe` starts a game and `/activity stop` ends it
 
+The voice panel under the channel list keeps only the **Video**, **View screen** and **Leave** buttons.
+
 ## Jenny in voice calls
 
-In a voice channel, click the robot button to let Jenny listen to **your** microphone. Then say, for example, "Jenny, what is the capital of Australia?", "Jenny, play Daft Punk One More Time" or "Jenny, skip". She answers out loud (everyone in the channel hears it) and posts the answer in #general. Saying only "Jenny" makes her wait for your question for a few seconds.
+In a voice channel, type `/jenny` to let Jenny listen to **your** microphone. Then say, for example, "Jenny, what is the capital of Australia?", "Jenny, play Daft Punk One More Time" or "Jenny, skip". She answers out loud (everyone in the channel hears it) and posts the answer in #general. Saying only "Jenny" makes her wait for your question for a few seconds.
 
 - Opt-in per person: only people who turned it on are transcribed, everyone in the channel is notified, and a robot icon shows next to them. Muting your microphone also stops it.
 - Speech recognition runs in your browser (Web Speech API, works in Chrome, Edge and Safari, not Firefox). In Chrome the audio is processed by Google. The server only receives text, keeps the last few minutes in memory for context, and never saves it.
@@ -125,7 +127,7 @@ In a voice channel, click the robot button to let Jenny listen to **your** micro
 
 ## Activities
 
-While you are in a voice channel, press **Activities** at the bottom left of the channel list to start a shared game for everyone in the call. It opens for the whole channel at once, and people who join later get the game that is already running.
+While you are in a voice channel, type `/activity` to start a shared game for everyone in the call. It opens for the whole channel at once, and people who join later get the game that is already running.
 
 - **Wordle:** the whole call shares one board and six tries. Anyone can type a word (keyboard or the on-screen keys) and press Enter; each guess shows who made it. Green means the right letter in the right place, yellow means it is in the word elsewhere, grey means it is not in the word. The secret word stays on the server until the game ends, and guesses must be real five-letter words. **Play again** starts a new word, and **End** closes the activity for everyone.
 - **Tic-Tac-Toe:** the person who starts is X; another person in the call claims O by making their first move. Everyone else can watch. Turns and wins are checked on the server, and **Play again** starts a fresh board. The game ends if either player leaves the call.
@@ -161,9 +163,9 @@ Every user has one of four roles: **Owner**, **Admin**, **User** (default) or **
 
 ## Voice
 
-When someone mutes their microphone, a muted-mic icon appears next to them in the voice channel list and the Online list, and next to your own name when you are the one muted. While connected, use **Expand voice room** to open a near-fullscreen view of everyone in the call. Mute, leave, or return to chat from the controls; press Escape to return.
+When someone mutes their microphone, a muted-mic icon appears next to them in the voice channel list and the Online list, and next to your own name when you are the one muted. While connected, type `/room` to open a near-fullscreen view of everyone in the call. Mute, leave, or return to chat from the controls; press Escape to return.
 
-- **Screen sharing:** click the screen button while connected, then choose a screen, window or browser tab in your browser's picker. The video appears in the expanded voice room for everyone in the call, and the screens share the room's height when several people share at once. Sharing runs up to 1080p at 30 fps with text sharpness prioritised. Screen audio is not shared. Whoever is sharing gets a red screen icon with a LIVE tag next to their name in the voice channel list, the Online list and the voice room. The voice channel shows a screen icon, the **View screen** button turns red and names who to watch, and you get a short notice when someone starts sharing. Your own screen is not mirrored back to you in the voice room.
+- **Screen sharing:** type `/screen` while connected, then choose a screen, window or browser tab in your browser's picker. The video appears in the expanded voice room for everyone in the call, and the screens share the room's height when several people share at once. Sharing runs up to 1080p at 30 fps with text sharpness prioritised. Screen audio is not shared. Whoever is sharing gets a red screen icon with a LIVE tag next to their name in the voice channel list, the Online list and the voice room. The voice channel shows a screen icon, the **View screen** button turns red and names who to watch, and you get a short notice when someone starts sharing. Your own screen is not mirrored back to you in the voice room.
 
 ## Other server settings
 
