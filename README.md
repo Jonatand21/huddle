@@ -45,8 +45,8 @@ Luke Belmer is a second bot. He has one thing on his mind: a story about Tristan
 - Ask him with `@Luke <anything>`, `!luke <anything>` or `/luke <anything>`. The `@` list suggests him too.
 - He stays in character and never calls himself an AI. He does not give medical, legal or financial advice, and he drops the joke if someone may be in danger.
 - He uses the same `GEMINI_API_KEY` as Jenny AI, and the same shared request limit. Each person gets one answer every 6 seconds.
-- He only speaks when you address him, so the chat stays quiet.
-- **He answers at most once per 20 messages in a channel.** After each answer he counts the next messages and stays quiet until the 20th. A pause of 10 minutes also lets him answer again. Set `LUKE_EVERY` on the server to change the number (for example `LUKE_EVERY=5`).
+- **A tag always gets an answer**, as long as the 6-second rule and the shared limit allow it.
+- **He also joins in on his own now and then:** about once per 20 messages in a channel. Set `LUKE_EVERY` on the server to change that number (for example `LUKE_EVERY=5`), or `LUKE_EVERY=0` to stop the random replies. Each answer, tagged or not, starts the count again.
 - He never reads his own messages, so he cannot answer himself and cannot start a loop with Jenny AI.
 
 ## Deploy on Render with persistent accounts

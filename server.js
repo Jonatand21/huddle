@@ -19,10 +19,11 @@ const LUKE_BOT = 'Luke Belmer';
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
 const aiCooldown = new Map();
 const lukeCooldown = new Map();
-// Luke answers at most once per this many messages in a channel (env LUKE_EVERY, default 20).
-const LUKE_EVERY = Math.max(1, parseInt(process.env.LUKE_EVERY, 10) || 20);
-const lukeQuiet = new Map(); // channel -> messages still to go before he may answer again
-const lukeGate = new Map(); // channel -> when he last answered
+// Luke always answers a tag. He also joins in on his own about once per this many messages
+// in a channel (env LUKE_EVERY, default 20). Set LUKE_EVERY=0 to turn the random replies off.
+const lukeEveryRaw = parseInt(process.env.LUKE_EVERY, 10);
+const LUKE_EVERY = Number.isFinite(lukeEveryRaw) && lukeEveryRaw >= 0 ? lukeEveryRaw : 20;
+const lukeCount = new Map(); // channel -> human messages since his last unprompted reply
 const aiRequests = [];
 const musicSearchCooldown = new Map();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || crypto.randomBytes(4).toString('hex');
@@ -400,9 +401,7 @@ function slash(u, channel, name, arg) {
     case 'luke': {
       if (!arg) return note('Usage: /luke <anything>. Luke Belmer will link it to the whiskey story.');
       post(channel, as({ body: arg }));
-      return answerLuke(u, channel, arg).then((r) => {
-        if (r === 'quiet') note(`Luke is quiet for now. He speaks again after ${LUKE_EVERY} more messages in this channel.`);
-      }).catch((e) => console.error('Luke failed:', e.message));
+      return answerLuke(u, channel, arg).catch((e) => console.error('Luke failed:', e.message));
     }
     case 'admin': return note('Type /admin followed by the server password.');
     default: return note(`Unknown command /${name}. Type /help to see what is available.`);
@@ -561,18 +560,13 @@ async function answerAI(u, channel, rawQuestion) {
 }
 
 /* ---------- Luke Belmer: a character bot that ties every answer to one story ---------- */
-// Every human message counts towards Luke's quiet window. He never reads his own posts,
-// so he cannot answer himself, and he stays quiet for LUKE_EVERY messages after each answer.
-function lukeTick(channel) {
-  const left = lukeQuiet.get(channel) || 0;
-  if (left > 0) lukeQuiet.set(channel, left - 1);
-}
-function lukeAllowed(channel) {
-  const last = lukeGate.get(channel) || 0;
-  if (last && Date.now() - last > 10 * 60 * 1000) lukeQuiet.set(channel, 0); // a long pause lets him answer again
-  if ((lukeQuiet.get(channel) || 0) > 0) return false;
-  lukeQuiet.set(channel, LUKE_EVERY - 1);
-  lukeGate.set(channel, Date.now());
+// He counts human messages so he can join in now and then. He never reads his own posts,
+// so he cannot answer himself and cannot loop with Jenny AI.
+function lukeTick(channel) { lukeCount.set(channel, (lukeCount.get(channel) || 0) + 1); }
+function lukeWantsToJoin(channel) {
+  if (!LUKE_EVERY) return false;
+  if ((lukeCount.get(channel) || 0) < LUKE_EVERY) return false;
+  lukeCount.set(channel, 0); // start counting again after he speaks
   return true;
 }
 const LUKE_STORY = 'Tristan Tate pulled up a video. His favourite whiskey is Johnnie Walker. What do you do at duty-free? Johnnie Walker. That night he sipped the Johnnie Walker in the war room by himself, chilling. Why? He studied, bro.';
@@ -590,12 +584,12 @@ const LUKE_PROMPT = [
   '- Answer in the language the person used (English or Swedish).'
 ].join('\n');
 
-async function answerLuke(u, channel, rawQuestion) {
+async function answerLuke(u, channel, rawQuestion, unprompted = false) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) { lukeSay(channel, 'Luke Belmer is not configured yet. The server owner needs to add a GEMINI_API_KEY environment variable from Google AI Studio.'); return 'key'; }
   const now = Date.now(), last = lukeCooldown.get(u.account || u.name) || 0;
   if (now - last < 6000) return 'cooldown';
-  if (!lukeAllowed(channel)) return 'quiet'; // a quick second question does not use up his window
+  lukeCount.set(channel, 0); // he is speaking now, so his next unprompted line starts counting again
   while (aiRequests.length && now - aiRequests[0] > 60000) aiRequests.shift();
   if (aiRequests.length >= 30) { lukeSay(channel, 'Luke is getting too many questions right now. Try again in a minute.'); return 'busy'; }
   lukeCooldown.set(u.account || u.name, now);
@@ -604,7 +598,11 @@ async function answerLuke(u, channel, rawQuestion) {
 
   const recent = (text[channel] || []).slice(-8, -1).filter(m => !m.bot);
   const transcript = recent.map(m => `${m.name}: ${describeMsg(m)}`).join('\n');
-  const prompt = [LUKE_PROMPT, `Recent messages in #${channel}:`, transcript || '(none)', `What ${u.name} just said:`, String(rawQuestion).slice(0, 600)].join('\n\n');
+  const prompt = [
+    LUKE_PROMPT,
+    ...(unprompted ? ['- Nobody asked you this time. Jump into the conversation on your own with one line that links the last message to the story. Do not greet anyone and do not say you were listening.'] : []),
+    `Recent messages in #${channel}:`, transcript || '(none)', `What ${u.name} just said:`, String(rawQuestion).slice(0, 600)
+  ].join('\n\n');
 
   try {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`, {
@@ -869,9 +867,11 @@ io.on('connection', (socket) => {
     post(channel, { uk: ukey(u), id: socket.id, name: u.name, hue: u.hue, role: u.role, body, ts: Date.now(), ...(att ? { att } : {}) });
     const aiQ = aiAsk(body);
     if (aiQ) answerAI(u, channel, aiQ);
-    lukeTick(channel); // every message counts, whether or not it is for Luke
+    lukeTick(channel); // every message counts towards his next unprompted reply
     const lukeQ = lukeAsk(body);
-    if (lukeQ) answerLuke(u, channel, lukeQ).catch((e) => console.error('Luke failed:', e.message));
+    if (lukeQ) answerLuke(u, channel, lukeQ).catch((e) => console.error('Luke failed:', e.message)); // a tag always gets an answer
+    else if (body && body[0] !== '!' && body[0] !== '/' && lukeWantsToJoin(channel)) // now and then he joins in
+      answerLuke(u, channel, body.slice(0, 600), true).catch((e) => console.error('Luke failed:', e.message));
     if (body[0] === '!') botCmd(u, channel, body);
   });
 
