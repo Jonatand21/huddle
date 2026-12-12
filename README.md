@@ -114,7 +114,7 @@ While you are in a voice channel, the voice controls are commands, so you can us
 - `/video` shows or hides the music video
 - `/activity` opens Activities, `/activity wordle` or `/activity tictactoe` starts a game and `/activity stop` ends it
 
-The voice panel under the channel list keeps only the **Video**, **View screen** and **Leave** buttons.
+The voice panel under the channel list has four buttons: **Share screen**, **Activities**, **Reactions** (adds your reaction to the newest message in the channel) and **Leave voice**. **Video** and **View screen** appear there when a song plays or someone shares a screen.
 
 ## Jenny in voice calls
 
@@ -165,7 +165,8 @@ Every user has one of four roles: **Owner**, **Admin**, **User** (default) or **
 
 When someone mutes their microphone, a muted-mic icon appears next to them in the voice channel list and the Online list, and next to your own name when you are the one muted. While connected, type `/room` to open a near-fullscreen view of everyone in the call. Mute, leave, or return to chat from the controls; press Escape to return.
 
-- **Screen sharing:** type `/screen` while connected, then choose a screen, window or browser tab in your browser's picker. The video appears in the expanded voice room for everyone in the call, and the screens share the room's height when several people share at once. Sharing runs up to 1080p at 30 fps with text sharpness prioritised. Screen audio is not shared. Whoever is sharing gets a red screen icon with a LIVE tag next to their name in the voice channel list, the Online list and the voice room. The voice channel shows a screen icon, the **View screen** button turns red and names who to watch, and you get a short notice when someone starts sharing. Your own screen is not mirrored back to you in the voice room.
+- **Profile buttons:** the bottom left row has **Mute**, **Deafen** and **Settings** next to your name. Deafen silences every voice and the music, and it also mutes your microphone; it shows red while it is on and is saved on this device only. Settings opens the settings window (`/settings` does the same).
+- **Screen sharing:** click the screen button in the voice panel or type `/screen` while connected, then choose a screen, window or browser tab in your browser's picker. The video appears in the expanded voice room for everyone in the call, and the screens share the room's height when several people share at once. Sharing runs up to 1080p at 30 fps with text sharpness prioritised. Screen audio is not shared. Whoever is sharing gets a red screen icon with a LIVE tag next to their name in the voice channel list, the Online list and the voice room. The voice channel shows a screen icon, the **View screen** button turns red and names who to watch, and you get a short notice when someone starts sharing. Your own screen is not mirrored back to you in the voice room.
 
 ## Other server settings
 
