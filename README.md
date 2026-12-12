@@ -1,4 +1,24 @@
-# Huddle + Jenny Music Bot + Jenny AI
+# Huddle
+
+Huddle is a small group chat with text channels, voice, pictures, GIFs, polls, a music bot, and two chat bots (Jenny AI and Luke Belmer).
+
+## Join
+
+Open **[huddle-b8bt.onrender.com](https://huddle-b8bt.onrender.com/)** and send that link to anyone you want in the room. Everyone lands in the same server.
+
+1. Choose **Guest**, type a name, and press **Join as guest**. You can chat right away.
+2. Or choose **Create account** (3–20 letters, numbers, or underscores, password at least 8 characters) so your name, picture, and settings follow you to other devices. **Sign in** uses that account later.
+
+Text channels are **#general**, **#random**, and **#dev**. Voice channels are **Lounge** and **Study hall**. Click a voice channel to join the call. The first tap on a phone also starts sound and call audio.
+
+The site sleeps when nobody has used it for a while. The first visit after that can take up to a minute while it wakes up; wait on the page and it will load.
+
+A few things that help once you are in:
+
+- Headphones if you are in a voice channel, so Jenny's voice does not loop back into someone's mic.
+- Chrome, Edge, or Safari if you want Jenny to listen in a call (the robot button). Firefox can still chat and use voice.
+- In chat, `@AI` or `!ai` asks Jenny. `@Luke`, `!luke`, or `/luke` asks Luke. Type `/` to see commands, `/help` lists them.
+- In a voice channel, `!play` plus a YouTube link (or ask Jenny to play a song) starts music for everyone there.
 
 ## Run locally
 

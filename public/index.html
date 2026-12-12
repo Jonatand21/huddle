@@ -4,8 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Huddle</title>
-<meta name="description" content="Huddle is a small group chat with voice channels, pictures, GIFs, polls and a music bot.">
+<meta name="description" content="A small group chat with voice, music, and Jenny AI. Open the link and join as a guest.">
 <meta name="theme-color" content="#0a0f16">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Huddle">
+<meta property="og:title" content="Huddle">
+<meta property="og:description" content="A small group chat with voice, music, and Jenny AI. Open the link and join as a guest.">
+<meta property="og:url" content="https://huddle-b8bt.onrender.com/">
+<meta property="og:image" content="https://huddle-b8bt.onrender.com/icon.png">
+<meta property="og:image:alt" content="Huddle icon">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Huddle">
+<meta name="twitter:description" content="A small group chat with voice, music, and Jenny AI. Open the link and join as a guest.">
+<meta name="twitter:image" content="https://huddle-b8bt.onrender.com/icon.png">
+<meta name="twitter:image:alt" content="Huddle icon">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>
@@ -224,6 +238,9 @@ html[data-theme="light"] body{background:radial-gradient(900px 520px at 8% -12%,
 #login h1{font-size:38px;letter-spacing:-1.7px;margin-top:-2px}
 #login p{font-size:14.5px;line-height:1.5}
 #login .fine{font-size:12.5px;line-height:1.5;text-align:center;color:var(--dim);margin-top:-2px}
+#login .whats{font-size:14px;line-height:1.45;color:var(--dim)}
+#login .invite-link{justify-self:center;color:var(--acc);font-weight:600;font-size:14px;padding:2px 4px}
+#login .invite-link:hover{text-decoration:underline}
 .tabs{padding:4px;border-radius:12px;background:color-mix(in srgb,var(--bg0) 72%,transparent)}
 .tabs button{padding:8px 4px;border-radius:8px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tabs .on{background:var(--bg3);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 4px 14px rgba(0,0,0,.22)}
@@ -332,6 +349,9 @@ html[data-theme="light"] body{background:radial-gradient(900px 520px at 8% -12%,
 /* ---------- themes: the button and its list ---------- */
 :root{--link:#7fe9d0}
 #side header{position:relative}
+.head-actions{display:flex;align-items:center;gap:6px;flex:none}
+#invite{width:32px;height:32px;color:var(--dim)}
+#invite:hover{color:var(--tx)}
 #theme{gap:4px}
 #theme .tsw{width:15px;height:15px;border-radius:5px;background:var(--grad);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);flex:none}
 #theme .chev{width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translate(-1px,-1px);flex:none;opacity:.75}
@@ -362,17 +382,19 @@ html[data-theme="light"]{--link:#007a8a}
     <div class="mark" aria-hidden="true">H</div>
     <h1>Huddle</h1>
     <p>Sign in to keep your settings, or jump in as a guest.</p>
+    <p class="whats">Text channels, voice calls, music, and Jenny AI. One link for the whole room.</p>
     <div class="tabs"><button type="button" data-m="in" class="on">Sign in</button><button type="button" data-m="up">Create account</button><button type="button" data-m="guest">Guest</button></div>
     <input id="nm" maxlength="24" placeholder="Username" autocomplete="username" required>
     <input id="pw" type="password" maxlength="100" placeholder="Password" autocomplete="current-password" required>
     <div id="err" role="alert"></div>
     <button class="go" id="go">Sign in</button>
     <p class="fine">Guests can chat right away. An account keeps your name, settings and mute list on every device.</p>
+    <button type="button" class="invite-link" id="invite-login">Copy invite link</button>
   </form>
 </div>
 
 <aside id="side">
-  <header><span>Huddle</span><button class="theme-switch" id="theme" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="listbox" aria-expanded="false"><span class="tsw" id="tsw" aria-hidden="true"></span><span class="chev" aria-hidden="true"></span></button><div id="themepop" role="listbox" aria-label="Theme"></div></header>
+  <header><span>Huddle</span><span class="head-actions"><button class="pill ic" id="invite" type="button" title="Copy invite link" aria-label="Copy invite link"></button><button class="theme-switch" id="theme" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="listbox" aria-expanded="false"><span class="tsw" id="tsw" aria-hidden="true"></span><span class="chev" aria-hidden="true"></span></button></span><div id="themepop" role="listbox" aria-label="Theme"></div></header>
   <div id="chans"></div>
   <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill ic" id="mute"></button> <button class="pill ic" id="lsbtn" title="Let Jenny listen" aria-label="Let Jenny listen" aria-pressed="false"></button> <button class="pill ic" id="sbbtn" title="Soundboard" aria-label="Soundboard"></button> <button class="pill" id="ytbtn" title="Show or hide the video" aria-label="Show or hide the video" aria-pressed="false" hidden>Video</button> <button class="pill bad" id="leave">Leave</button></span></div></div>
   <div id="me"><span class="av" id="meav"></span><span id="mename"></span><span class="role" id="merole" hidden></span><span class="mic-off" id="memute" hidden></span><button class="mu" id="gear" title="Settings" aria-label="Settings"></button></div>
@@ -451,6 +473,25 @@ const SPK_OFF = ico('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 
 const HASH = ico('<path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/>', 16);
 const SPK_CH = ico('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>', 16);
 const TICK = ico('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 16);
+const LINK = ico('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>', 16);
+$('#invite').innerHTML = LINK;
+async function copyInvite() {
+  const url = location.origin + '/';
+  try {
+    if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(url);
+    else {
+      const ta = document.createElement('textarea');
+      ta.value = url; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px';
+      document.body.append(ta); ta.select();
+      const ok = document.execCommand('copy'); ta.remove();
+      if (!ok) throw new Error('copy failed');
+    }
+    toast('Invite link copied');
+  } catch { toast('Could not copy. The link is ' + url); }
+}
+$('#invite').onclick = copyInvite;
+$('#invite-login').onclick = copyInvite;
 const MIC_OFF_S = ico('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M3 3l18 18"/>', 15);
 function setMuteIcon() {
   const b = $('#mute');
