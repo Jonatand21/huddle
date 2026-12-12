@@ -154,6 +154,7 @@ app.put('/api/local', route(async (req, res) => {
 
 // In-memory state (resets on restart)
 const text = { general: [], random: [], dev: [] };
+const pins = { general: new Map(), random: new Map(), dev: new Map() };
 const voice = { Lounge: new Map(), 'Study hall': new Map() };
 const users = new Map(); // id -> { name, room, role, admin, muted, tries }
 const bans = new Map();  // ip -> { id, name, at } (loaded from the database at startup)
@@ -239,15 +240,32 @@ function pollView(p, u) {
   };
 }
 // What a client sees: reactions and polls are summarised, and "mine" is specific to the viewer.
-function outMsg(m, u) {
+function outMsg(m, u, channel) {
   const { rx, pollId, uk, ...rest } = m; // uk (the author's key) never leaves the server
-  const o = { ...rest, rx: rxView(m, u && ukey(u)), mine: !!u && !!uk && uk === ukey(u) };
+  const o = {
+    ...rest,
+    rx: rxView(m, u && ukey(u)),
+    mine: !!u && !!uk && uk === ukey(u),
+    pinned: !!(m.mid && pins[channel]?.has(m.mid)),
+  };
   const p = pollId && polls.get(pollId);
   if (p) o.poll = pollView(p, u);
   return o;
 }
 const emitPoll = (p) => users.forEach((u, id) => io.to(id).emit('poll', pollView(p, u)));
 const emitRx = (channel, m) => users.forEach((u, id) => io.to(id).emit('reactions', { channel, mid: m.mid, rx: rxView(m, ukey(u)) }));
+function pinViews(channel, u) {
+  return [...pins[channel].values()]
+    .sort((a, b) => a.pinnedAt - b.pinnedAt)
+    .map((pin) => {
+      const m = text[channel].find((x) => x.mid === pin.mid);
+      return m && { mid: pin.mid, pinnedAt: pin.pinnedAt, pinnedBy: pin.pinnedBy, msg: outMsg(m, u, channel) };
+    })
+    .filter(Boolean);
+}
+function emitPins(channel) {
+  users.forEach((u, id) => io.to(id).emit('pins', { channel, pins: pinViews(channel, u) }));
+}
 
 // Pictures live in memory (like chat history) and disappear on restart.
 const IMG_MAX = 6 * 1024 * 1024, IMG_TOTAL = 100 * 1024 * 1024;
@@ -281,6 +299,29 @@ function dropMsg(m) { // called when a message falls out of the 100-message hist
     const im = images.get(id);
     if (im) { images.delete(id); imgBytes -= im.buf.length; }
   }
+}
+function trimHistory(channel) {
+  const list = text[channel];
+  const dropped = [];
+  while (list.filter((m) => !pins[channel].has(m.mid)).length > 100) {
+    const i = list.findIndex((m) => !pins[channel].has(m.mid));
+    const [m] = list.splice(i, 1);
+    dropped.push(m);
+    dropMsg(m);
+  }
+  return dropped;
+}
+function replySnapshot(channel, mid) {
+  const target = text[channel].find((m) => m.mid === Number(mid));
+  if (!target) return null;
+  let body = String(target.body || '').trim();
+  if (!body && target.att) body = target.att.kind === 'img' ? 'Picture' : 'GIF';
+  if (!body && target.pollId) body = 'Poll';
+  return {
+    mid: target.mid,
+    name: String(target.name || 'Message').slice(0, 40),
+    body: body.slice(0, 240),
+  };
 }
 app.get('/img/:id', async (req, res) => {
   const id = req.params.id;
@@ -416,8 +457,8 @@ function post(channel, msg) {
   const list = text[channel];
   list.push(msg);
   bg(db.saveMsg(channel, msg));
-  while (list.length > 100) dropMsg(list.shift());
-  io.emit('message', { channel, msg: outMsg(msg) });
+  trimHistory(channel);
+  io.emit('message', { channel, msg: outMsg(msg, null, channel) });
   return msg;
 }
 const say = (channel, body) => text[channel] && post(channel, { id: 'bot', name: BOT, body, ts: Date.now(), bot: true });
@@ -842,7 +883,30 @@ io.on('connection', (socket) => {
   socket.on('history', (ch, cb) => {
     if (typeof cb !== 'function') return;
     const u = users.get(socket.id);
-    cb(own(text, ch) ? text[ch].map((m) => outMsg(m, u)) : []);
+    cb(own(text, ch) ? text[ch].map((m) => outMsg(m, u, ch)) : []);
+  });
+
+  socket.on('pins:list', (ch, cb) => {
+    if (typeof cb !== 'function') return;
+    const u = users.get(socket.id);
+    if (!u || !own(text, ch)) return cb({ error: 'Pick a channel first.' });
+    cb({ pins: pinViews(ch, u) });
+  });
+
+  socket.on('search:messages', (arg, cb) => {
+    cb = typeof cb === 'function' ? cb : () => {};
+    const { channel, query } = arg || {};
+    const u = users.get(socket.id);
+    if (!u || !own(text, channel)) return cb({ error: 'Pick a channel first.' });
+    if (!cool(u, 'messagesearch', 200)) return cb({ error: 'Searching too fast. Try again in a moment.' });
+    const q = String(query || '').trim().slice(0, 100).toLowerCase();
+    if (!q) return cb({ results: [] });
+    const results = text[channel]
+      .filter((m) => String(m.body || '').toLowerCase().includes(q))
+      .sort((a, b) => Number(pins[channel].has(b.mid)) - Number(pins[channel].has(a.mid)) || b.mid - a.mid)
+      .slice(0, 50)
+      .map((m) => ({ mid: m.mid, name: m.name, body: m.body, ts: m.ts, pinned: pins[channel].has(m.mid) }));
+    cb({ results });
   });
 
   socket.on('message', (arg) => {
@@ -864,7 +928,15 @@ io.on('connection', (socket) => {
     if (att && !cool(u, 'gif', 800)) return;
     const cm = !att && body.match(/^\/([a-z]+)(?:\s+([\s\S]*))?$/i); // "/usr/bin" is not a command, "/roll" is
     if (cm) return slash(u, channel, cm[1].toLowerCase(), (cm[2] || '').trim());
-    post(channel, { uk: ukey(u), id: socket.id, name: u.name, hue: u.hue, role: u.role, body, ts: Date.now(), ...(att ? { att } : {}) });
+    let replyTo;
+    if (arg && arg.replyTo != null) {
+      replyTo = replySnapshot(channel, arg.replyTo);
+      if (!replyTo) return socket.emit('notice', 'That message is no longer available to reply to.');
+    }
+    post(channel, {
+      uk: ukey(u), id: socket.id, name: u.name, hue: u.hue, role: u.role, body, ts: Date.now(),
+      ...(att ? { att } : {}), ...(replyTo ? { replyTo } : {}),
+    });
     const aiQ = aiAsk(body);
     if (aiQ) answerAI(u, channel, aiQ);
     lukeTick(channel); // every message counts towards his next unprompted reply
@@ -918,6 +990,9 @@ io.on('connection', (socket) => {
     const u = users.get(socket.id);
     if (!u) return cb({ error: 'Join first.' });
     if (!own(text, channel)) return cb({ error: 'Pick a channel first.' });
+    const replyId = arg && arg.replyTo;
+    const replyTo = replyId != null ? replySnapshot(channel, replyId) : null;
+    if (replyId != null && !replyTo) return cb({ error: 'That message is no longer available to reply to.' });
     if (!Buffer.isBuffer(data) || !data.length) return cb({ error: 'No picture received.' });
     if (data.length > IMG_MAX) return cb({ error: 'That picture is too large (max 6 MB).' });
     const type = sniffImage(data); // judged by its bytes, never by the file name or the type the browser claims
@@ -943,6 +1018,7 @@ io.on('connection', (socket) => {
         kind: 'img', url: '/img/' + id, imgId: id, w: dim(w), h: dim(h), alt: String(name || 'Picture').slice(0, 100),
         ...(thumb ? { thumb: '/img/' + thumb, thumbId: thumb } : {}),
       },
+      ...(replyTo ? { replyTo } : {}),
     });
     cb({ ok: true });
     const cap = String(arg.body || '').trim().slice(0, 500);
@@ -989,14 +1065,61 @@ io.on('connection', (socket) => {
     emitRx(channel, m);
   });
 
+  socket.on('pin', async (arg) => {
+    const { channel, mid, pinned } = arg || {}, u = users.get(socket.id);
+    if (!u || !own(text, channel) || !Number.isSafeInteger(mid) || typeof pinned !== 'boolean' || !cool(u, 'pin', 200)) return;
+    const m = text[channel].find((x) => x.mid === mid);
+    if (!m) return socket.emit('notice', 'That message is no longer available to pin.');
+    if (pins[channel].has(mid) === pinned) return;
+    try {
+      if (pinned) {
+        const pin = { channel, mid, pinnedBy: u.name, pinnedAt: Date.now() };
+        await db.saveMsg(channel, m);
+        await db.savePin(pin);
+        if (!text[channel].includes(m)) { await db.delPin(mid); return; }
+        pins[channel].set(mid, pin);
+      } else {
+        await db.delPin(mid);
+        pins[channel].delete(mid);
+        const dropped = trimHistory(channel);
+        dropped.forEach((old) => io.emit('deleted', { channel, mid: old.mid }));
+      }
+      emitPins(channel);
+    } catch (e) {
+      console.error('Could not update pinned message:', e.message);
+      socket.emit('notice', 'Could not save that pin. Try again.');
+    }
+  });
+
   // Authors can delete their own messages; owners and admins can delete anyone's.
-  socket.on('delete', (arg) => {
+  socket.on('delete', async (arg) => {
     const { channel, mid } = arg || {}, u = users.get(socket.id);
     if (!u || !own(text, channel) || !cool(u, 'del', 200)) return;
-    const i = text[channel].findIndex((x) => x.mid === mid), m = text[channel][i];
+    let i = text[channel].findIndex((x) => x.mid === mid), m = text[channel][i];
     if (!m || (!isMod(u.role) && m.uk !== ukey(u))) return;
+    const wasPinned = pins[channel].has(mid);
+    if (wasPinned) {
+      try { await db.delPin(mid); }
+      catch (e) {
+        console.error('Could not remove pin for deleted message:', e.message);
+        return socket.emit('notice', 'Could not delete the pinned message. Try again.');
+      }
+      pins[channel].delete(mid);
+    }
+    i = text[channel].findIndex((x) => x.mid === mid);
+    m = text[channel][i];
+    if (!m) return;
+    for (const other of text[channel]) {
+      if (other.replyTo && other.replyTo.mid === mid) {
+        other.replyTo = { mid, deleted: true };
+        bg(db.saveMsg(channel, other));
+      }
+    }
     text[channel].splice(i, 1); dropMsg(m);
+    const dropped = trimHistory(channel);
+    if (wasPinned) emitPins(channel);
     io.emit('deleted', { channel, mid });
+    dropped.forEach((old) => io.emit('deleted', { channel, mid: old.mid }));
   });
 
   socket.on('poll:vote', (arg) => {
@@ -1130,6 +1253,11 @@ async function restore() {
     const { msgs, polls: ps } = await db.loadChat();
     for (const { channel, msg } of msgs) if (own(text, channel)) { text[channel].push(msg); midSeq = Math.max(midSeq, msg.mid || 0); }
     for (const p of ps) { polls.set(p.id, p); pollSeq = Math.max(pollSeq, p.id); }
+    for (const pin of await db.loadPins()) {
+      if (own(pins, pin.channel) && text[pin.channel].some((m) => m.mid === pin.mid)) pins[pin.channel].set(pin.mid, pin);
+      else await db.delPin(pin.mid);
+    }
+    for (const channel of Object.keys(text)) trimHistory(channel);
     for (const b of await db.loadBans()) { bans.set(b.ip, { id: +b.id, name: b.name, at: +b.at || 0 }); banId = Math.max(banId, +b.id || 0); }
     modLog = await db.loadLog(50);
     // Pictures older than 30 days that no visible message uses are removed, so the free database stays small.

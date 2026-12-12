@@ -1,6 +1,6 @@
 # Huddle
 
-Huddle is a small group chat with text channels, voice, pictures, GIFs, polls, a music bot, and two chat bots (Jenny AI and Luke Belmer).
+Huddle is a small group chat with text channels, voice, pictures, GIFs, polls, message replies, pins and search, a music bot, and two chat bots (Jenny AI and Luke Belmer).
 
 ## Join
 
@@ -85,9 +85,12 @@ When running on Render without `DATABASE_URL`, account registration is disabled 
 
 ## Pictures, GIFs, reactions, polls and commands
 
-- **Pictures:** click the picture button, paste from the clipboard, or drag a file into the chat. Add an optional caption, then press Enter. PNG, JPEG, GIF and WebP up to 6 MB (large photos are shrunk in the browser first). The chat shows a small preview and a "Sending…" note until the server answers; click the picture to see it full size. Messages, reactions, polls and pictures are saved (see below).
+- **Pictures:** click the picture button, paste from the clipboard, or drag a file into the chat. Add an optional caption, then press Enter. PNG, JPEG, GIF and WebP up to 6 MB (large photos are shrunk in the browser first). The chat shows a small preview and a "Sending…" note until the server answers; click the picture to see it full size. Messages, replies, pins, reactions, polls and pictures are saved (see below).
 - **GIFs:** click **GIF** or type `/gif cats`. Needs `GIPHY_API_KEY` or `KLIPY_API_KEY` on the server (`GIF_RATING` optional, default `pg-13`).
 - **Reactions:** hover a message and click the smiley, then click a reaction chip to add or remove yours.
+- **Replies:** use a message's reply button to add a quoted preview to your next message. Click a quote to jump back to its original while it is in recent history.
+- **Pins:** use the pin button on a message, then the pin icon in the channel header to find pinned messages. Pins stay available even when they fall outside the newest 100 messages.
+- **Search:** use the search icon in a channel header to find text in that channel's recent messages and pinned messages.
 - **Delete:** authors can delete their own messages; owners and admins can delete any.
 - **Soundboard:** in a voice channel, click the note button or type `/sound airhorn`. Sounds: airhorn, rimshot, trombone, tada, boing, ding, drumroll, womp.
 - **Profile picture:** open **Settings** (the sliders button at the bottom left) and choose a picture under **Profile picture**. Your browser crops it to a square and shrinks it to 256 pixels, then it shows next to your name in chat, in the Online list and in voice channels. Use **Remove** to go back to your letter avatar. Guests keep their picture until they leave.
@@ -119,7 +122,7 @@ Signed-in accounts keep these on the server (in the `accounts` table), so they f
 
 ## Saved messages
 
-When `DATABASE_URL` is set, chat history is saved to PostgreSQL (tables `messages`, `polls` and `images` are created automatically) and restored on startup: the latest 100 messages per channel, with their reactions, polls and pictures. Deleted messages and messages older than the latest 100 are removed from the database too, along with their pictures and their small previews, so storage stays bounded (on a 1 GB free database, keep pictures reasonably small). On startup, pictures older than 30 days that no visible message uses are also removed. Without a database, local development saves to `data/chat.json` (pictures are not saved), and on Render chat resets on every restart.
+When `DATABASE_URL` is set, chat history is saved to PostgreSQL (tables `messages`, `polls`, `images` and `pinned_messages` are created automatically) and restored on startup: the latest 100 unpinned messages per channel, plus all pinned messages, with their reactions, polls, replies and pictures. Deleted messages and unpinned messages older than the latest 100 are removed from the database too, along with their pictures and their small previews, so storage stays bounded (on a 1 GB free database, keep pictures reasonably small). On startup, pictures older than 30 days that no visible message uses are also removed. Without a database, local development saves to `data/chat.json` (pictures are not saved), and on Render chat resets on every restart.
 
 ## Phones and tablets
 

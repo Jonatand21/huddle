@@ -10,7 +10,7 @@ const CHAT = path.join(__dirname, 'data', 'chat.json');
 const MOD = path.join(__dirname, 'data', 'mod.json');
 let pool = null;
 let mem = {};
-let chat = { msgs: {}, polls: {} }; // development only (no database): mid -> { channel, msg }, id -> poll
+let chat = { msgs: {}, polls: {}, pins: {} }; // development only (no database): mid -> { channel, msg }, id -> poll/pin
 let mod = { bans: [], log: [] }; // development only (no database): bans and the moderation log
 const saveMod = () => {
   fs.mkdirSync(path.dirname(MOD), { recursive: true });
@@ -37,9 +37,10 @@ exports.init = async () => {
       key TEXT PRIMARY KEY, name TEXT NOT NULL, hash TEXT NOT NULL, settings JSONB NOT NULL DEFAULT '{}')`);
     // Roles (owner/admin/user/bot) were added later, so upgrade existing tables in place.
     await pool.query(`ALTER TABLE accounts ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user'`);
-    // Chat history: messages (with reactions), polls and pictures survive restarts.
+    // Chat history, replies and pins survive restarts with the messages.
     await pool.query(`CREATE TABLE IF NOT EXISTS messages (mid BIGINT PRIMARY KEY, channel TEXT NOT NULL, data JSONB NOT NULL)`);
     await pool.query(`CREATE TABLE IF NOT EXISTS polls (id INT PRIMARY KEY, data JSONB NOT NULL)`);
+    await pool.query(`CREATE TABLE IF NOT EXISTS pinned_messages (mid BIGINT PRIMARY KEY, channel TEXT NOT NULL, pinned_by TEXT NOT NULL, pinned_at BIGINT NOT NULL)`);
     await pool.query(`CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, type TEXT NOT NULL, data BYTEA NOT NULL)`);
     // Pictures get an upload time, so old ones that no message uses can be removed.
     await pool.query(`ALTER TABLE images ADD COLUMN IF NOT EXISTS at BIGINT NOT NULL DEFAULT 0`);
@@ -54,6 +55,10 @@ exports.init = async () => {
   } else {
     try { mem = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch {}
     try { chat = JSON.parse(fs.readFileSync(CHAT, 'utf8')); } catch {}
+    if (!chat || typeof chat !== 'object') chat = { msgs: {}, polls: {}, pins: {} };
+    chat.msgs = chat.msgs && typeof chat.msgs === 'object' ? chat.msgs : {};
+    chat.polls = chat.polls && typeof chat.polls === 'object' ? chat.polls : {};
+    chat.pins = chat.pins && typeof chat.pins === 'object' ? chat.pins : {};
     try { mod = JSON.parse(fs.readFileSync(MOD, 'utf8')); } catch {}
     mod.bans = Array.isArray(mod.bans) ? mod.bans : [];
     mod.log = Array.isArray(mod.log) ? mod.log : [];
@@ -111,6 +116,27 @@ exports.delMsg = async (mid) => {
   if (pool) return void (await pool.query('DELETE FROM messages WHERE mid = $1', [mid]));
   if (dev()) { delete chat.msgs[mid]; saveChat(); }
 };
+exports.loadPins = async () => {
+  if (pool) {
+    const r = await pool.query('SELECT channel, mid, pinned_by, pinned_at FROM pinned_messages ORDER BY pinned_at');
+    return r.rows.map((row) => ({ channel: row.channel, mid: Number(row.mid), pinnedBy: row.pinned_by, pinnedAt: Number(row.pinned_at) }));
+  }
+  return dev() ? Object.values(chat.pins) : [];
+};
+exports.savePin = async (pin) => {
+  if (pool) {
+    await pool.query(
+      'INSERT INTO pinned_messages (mid, channel, pinned_by, pinned_at) VALUES ($1,$2,$3,$4) ON CONFLICT (mid) DO NOTHING',
+      [pin.mid, pin.channel, pin.pinnedBy, pin.pinnedAt]
+    );
+    return;
+  }
+  if (dev()) { chat.pins[pin.mid] = pin; saveChat(); }
+};
+exports.delPin = async (mid) => {
+  if (pool) return void (await pool.query('DELETE FROM pinned_messages WHERE mid = $1', [mid]));
+  if (dev()) { delete chat.pins[mid]; saveChat(); }
+};
 exports.savePoll = async (p) => {
   if (pool) return void (await pool.query('INSERT INTO polls (id, data) VALUES ($1,$2) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data', [p.id, p]));
   if (dev()) { chat.polls[p.id] = p; saveChat(); }
@@ -167,10 +193,21 @@ exports.pruneImages = async (keep, maxAgeMs) => {
   const r = await pool.query('DELETE FROM images WHERE at < $1 AND NOT (id = ANY($2::text[]))', [Date.now() - maxAgeMs, keep]);
   return r.rowCount || 0;
 };
-// The newest 100 messages per channel, oldest first, plus all polls.
+// The newest 100 unpinned messages per channel, plus pinned messages and polls.
 exports.loadChat = async () => {
   if (pool) {
-    const m = await pool.query('SELECT channel, data FROM (SELECT channel, data, mid, row_number() OVER (PARTITION BY channel ORDER BY mid DESC) rn FROM messages) t WHERE rn <= 100 ORDER BY mid');
+    const m = await pool.query(`WITH recent AS (
+      SELECT mid FROM (
+        SELECT messages.mid, row_number() OVER (PARTITION BY messages.channel ORDER BY messages.mid DESC) rn
+        FROM messages LEFT JOIN pinned_messages ON pinned_messages.mid = messages.mid
+        WHERE pinned_messages.mid IS NULL
+      ) ranked WHERE rn <= 100
+    ), visible AS (
+      SELECT mid FROM recent UNION SELECT mid FROM pinned_messages
+    )
+    SELECT messages.channel, messages.data FROM messages
+    JOIN visible ON visible.mid = messages.mid
+    ORDER BY messages.mid`);
     const p = await pool.query('SELECT data FROM polls');
     return { msgs: m.rows.map((r) => ({ channel: r.channel, msg: r.data })), polls: p.rows.map((r) => r.data) };
   }
