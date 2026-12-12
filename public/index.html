@@ -468,6 +468,11 @@ body.call-open #ytbox{z-index:60}
 #vp .pill.ic{width:34px;padding:0}
 .call-controls .pill{height:38px}
 #actbtn{height:32px}
+/* voice controls repeated in the chat header, so they are reachable from any channel */
+.vquick{display:flex;align-items:center;gap:4px}
+.vquick[hidden]{display:none}
+#main header .vquick .pill{width:34px;height:34px}
+@media(max-width:600px){#main header .vquick .pill[data-q=lsbtn],#main header .vquick .pill[data-q=expand-call]{display:none}}
 /* activities */
 #act-bar{display:none;padding:8px 12px 0;border-top:1px solid var(--line);background:var(--bg0)}
 #vp.on~#act-bar{display:block} /* activities belong to the voice channel you are in */
@@ -534,7 +539,7 @@ body.call-open #ytbox{z-index:60}
   <div id="me"><span class="av" id="meav"></span><span id="mename"></span><span class="role" id="merole" hidden></span><span class="mic-off" id="memute" hidden></span><button class="mu" id="gear" title="Settings" aria-label="Settings"></button></div>
 </aside>
 <main id="main">
-  <header class="top"><button type="button" class="pill ic only-sm" id="menu" aria-label="Show channels" aria-expanded="false"></button><span id="title"></span><span class="top-actions"><button type="button" class="pill ic" id="search-toggle" aria-label="Search messages" title="Search messages"></button><button type="button" class="pill ic" id="pins-toggle" aria-label="View pinned messages" title="View pinned messages"></button></span><button type="button" class="pill ic only-sm" id="who" aria-label="Show people" aria-expanded="false"></button></header>
+  <header class="top"><button type="button" class="pill ic only-sm" id="menu" aria-label="Show channels" aria-expanded="false"></button><span id="title"></span><span class="vquick" id="vquick" hidden aria-label="Voice controls"></span><span class="top-actions"><button type="button" class="pill ic" id="search-toggle" aria-label="Search messages" title="Search messages"></button><button type="button" class="pill ic" id="pins-toggle" aria-label="View pinned messages" title="View pinned messages"></button></span><button type="button" class="pill ic only-sm" id="who" aria-label="Show people" aria-expanded="false"></button></header>
   <section id="searchbar" hidden aria-label="Search messages"><div class="search-row"><input id="search-input" type="search" maxlength="100" placeholder="Search this channel" aria-label="Search current channel messages" autocomplete="off"><button type="button" class="pill ic" id="search-close" aria-label="Close search"></button></div><div id="search-results" role="list"></div></section>
   <section id="pinpanel" hidden aria-label="Pinned messages"><div class="panel-head"><span>Pinned messages</span><button type="button" class="pill ic" id="pins-close" aria-label="Close pinned messages"></button></div><div id="pin-list" role="list"></div></section>
   <section id="share-dock" hidden aria-label="Shared screens and video"><div class="yt-slot" id="yt-slot-dock" hidden></div></section>
@@ -1740,6 +1745,31 @@ socket.on('music', s => {
   else setPause(s.paused);
 });
 
+/* ---------- voice controls in the chat header (each button presses the sidebar button, and copies its state) ---------- */
+const GAME_ICON = ico('<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M15.5 11h.01M18 13.5h.01"/>');
+const LEAVE_ICON = ico('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>');
+const VQ = ['mute', 'lsbtn', 'screen-share', 'expand-call', 'actbtn', 'leave'].map(id => {
+  const orig = document.getElementById(id), b = document.createElement('button');
+  b.type = 'button'; b.dataset.q = id; b.onclick = () => orig.click();
+  $('#vquick').append(b); return { id, orig, b };
+});
+function syncVQ() {
+  $('#vquick').hidden = !$('#vp').classList.contains('on');
+  VQ.forEach(({ id, orig, b }) => {
+    const isOn = orig.classList.contains('on') || orig.classList.contains('live'), isOff = orig.classList.contains('off');
+    b.className = 'pill ic' + (isOn ? ' on' : '') + (isOff ? ' off' : '') + (id === 'leave' ? ' bad' : '');
+    b.innerHTML = id === 'actbtn' ? GAME_ICON : id === 'leave' ? LEAVE_ICON : orig.innerHTML;
+    const label = id === 'actbtn' ? 'Activities' : id === 'leave' ? 'Leave voice' : (orig.title || orig.getAttribute('aria-label') || id);
+    b.title = label; b.setAttribute('aria-label', label);
+    if (orig.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', orig.getAttribute('aria-pressed')); else b.removeAttribute('aria-pressed');
+    b.hidden = orig.hidden;
+  });
+}
+const vqObs = new MutationObserver(syncVQ);
+VQ.forEach(({ orig }) => vqObs.observe(orig, { attributes: true, childList: true, subtree: true }));
+vqObs.observe($('#vp'), { attributes: true, attributeFilter: ['class'] });
+syncVQ();
+
 /* ---------- activities: a shared game for everyone in the voice channel ---------- */
 const ACTIVITIES = [
   { id: 'wordle', name: 'Wordle', blurb: 'Guess the five-letter word together. The whole call shares six tries.' },
@@ -2180,7 +2210,7 @@ const IMG = ico('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9"
 const XI = ico('<path d="M6 6l12 12M18 6 6 18"/>', 16);
 $('#imgbtn').innerHTML = IMG;
 $('#sbbtn').innerHTML = ico('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>');
-const CMDS = [['help', 'Show all commands'], ['me', '<action>'], ['shrug', '[text]'], ['tableflip', '[text]'], ['unflip', '[text]'], ['flip', 'Flip a coin'], ['roll', '[2d6 | d20 | 100]'], ['poll', '"Question" "A" "B"'], ['gif', '[search]'], ['sound', '<name> (in voice)'], ['luke', '<anything>'], ['kick', '<name>', 1], ['ban', '<name>', 1]];
+const CMDS = [['help', 'Show all commands'], ['join', '<voice channel>'], ['leave', 'Leave voice'], ['mute', 'Mute your mic'], ['unmute', 'Unmute your mic'], ['jenny', '[on | off] Let Jenny listen'], ['screen', 'Start / stop sharing your screen'], ['room', 'Open the voice room'], ['video', 'Show / hide the music video'], ['activity', '[wordle | tictactoe | stop]'], ['me', '<action>'], ['shrug', '[text]'], ['tableflip', '[text]'], ['unflip', '[text]'], ['flip', 'Flip a coin'], ['roll', '[2d6 | d20 | 100]'], ['poll', '"Question" "A" "B"'], ['gif', '[search]'], ['sound', '<name> (in voice)'], ['luke', '<anything>'], ['kick', '<name>', 1], ['ban', '<name>', 1]];
 const SB = [['airhorn', '📯'], ['rimshot', '🥁'], ['trombone', '🎺'], ['tada', '🎉'], ['boing', '🪀'], ['ding', '🔔'], ['drumroll', '🥁'], ['womp', '😞']];
 function addText(p, s) { // plain text with clickable http(s) links
   const re = /https?:\/\/[^\s<>"]+/g; let i = 0, x;
@@ -2363,10 +2393,37 @@ document.addEventListener('click', e => {
   if (!e.target.closest('#gifp,#gifbtn')) $('#gifp').hidden = true;
 });
 /* slash commands the browser handles itself (the rest go to the server) */
+// Everything the voice buttons do can also be typed, so it works from any channel and without the mouse.
+const VOICE_CMDS = ['join', 'leave', 'mute', 'unmute', 'jenny', 'screen', 'room', 'video', 'activity'];
+function voiceCommand(c, a) {
+  if (c === 'join') {
+    const n = Object.keys(voiceSt).find(x => x.toLowerCase() === a);
+    if (n) joinVoice(n); else sys('Voice channels: ' + Object.keys(voiceSt).join(', ') + '. Use /join <name>.');
+    return;
+  }
+  if (!room) return sys('Join a voice channel first (/join <name>).');
+  if (c === 'leave') leaveVoice();
+  else if (c === 'mute' || c === 'unmute') { if (muted !== (c === 'mute')) $('#mute').click(); }
+  else if (c === 'jenny') {
+    if ($('#lsbtn').hidden) return sys('Jenny cannot listen in this browser. Try Chrome, Edge or Safari.');
+    const want = a === 'on' ? true : a === 'off' ? false : !wantListen;
+    if (want !== wantListen) $('#lsbtn').click();
+  }
+  else if (c === 'screen') toggleScreenShare();
+  else if (c === 'room') openCallRoom();
+  else if (c === 'video') { if ($('#ytbtn').hidden) sys('No video is playing.'); else $('#ytbtn').click(); }
+  else if (c === 'activity') {
+    const game = { wordle: 'wordle', tictactoe: 'tictactoe', ttt: 'tictactoe', 'tic-tac-toe': 'tictactoe' }[a];
+    if (a === 'stop') socket.emit('activity:stop');
+    else if (game) socket.emit('activity:start', game);
+    else setActOpen(true);
+  }
+}
 function runCommand(b) {
   const m = b.match(/^\/([a-z]+)(?:\s+([\s\S]*))?$/i); if (!m) return false;
   const c = m[1].toLowerCase(), a = (m[2] || '').trim();
   if (c === 'help') { sys('Commands:\n' + CMDS.filter(x => !x[2] || isAdmin).map(x => '/' + x[0] + ' ' + x[1]).join('\n') + '\nMusic: !play, !pause, !resume, !skip, !stop, !queue\nAI: @AI <question> or !ai <question>\nUse a message toolbar to reply, pin, react or delete. Search and pinned messages are in the channel header. Paste or drop a picture to send it.'); return true; }
+  if (VOICE_CMDS.includes(c)) { voiceCommand(c, a.toLowerCase()); return true; }
   if (c === 'gif') { openGif(a); return true; }
   if (c === 'sound') {
     const id = a.toLowerCase();

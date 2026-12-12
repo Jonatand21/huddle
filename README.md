@@ -103,6 +103,17 @@ Slash commands (type `/` to see suggestions, `/help` lists them): `/me`, `/shrug
 
 In a voice channel, `!play <YouTube link>` (or asking Jenny AI to play something) starts a song for everyone in the channel at the same time. When the track is a YouTube video, a small player appears at the bottom right of the page with the track title. In the expanded voice room the video moves into the share area, like a shared screen. Jenny's avatar gets the green speaking ring while a song plays or she talks. Use the **Video** button in the voice panel to hide or show it, for example to save bandwidth on a phone. The button only appears while a YouTube video is the current track.
 
+## Voice controls from anywhere
+
+While you are in a voice channel, the main voice buttons (mute, Jenny, screen share, voice room, activities and leave) are repeated in the header of the chat, so you can reach them from any text channel. They can also be typed as commands:
+
+- `/join <voice channel>` and `/leave`
+- `/mute` and `/unmute`
+- `/jenny` (or `/jenny on`, `/jenny off`) lets Jenny listen to your microphone, the same as the robot button
+- `/screen` starts or stops sharing your screen, and `/room` opens the voice room
+- `/video` shows or hides the music video
+- `/activity` opens Activities, `/activity wordle` or `/activity tictactoe` starts a game and `/activity stop` ends it
+
 ## Jenny in voice calls
 
 In a voice channel, click the robot button to let Jenny listen to **your** microphone. Then say, for example, "Jenny, what is the capital of Australia?", "Jenny, play Daft Punk One More Time" or "Jenny, skip". She answers out loud (everyone in the channel hears it) and posts the answer in #general. Saying only "Jenny" makes her wait for your question for a few seconds.
