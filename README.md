@@ -1,6 +1,6 @@
 # Huddle
 
-Huddle is a small group chat with text channels, voice, pictures, GIFs, polls, message replies, pins and search, a music bot, and two chat bots (Jenny AI and Luke Belmer).
+Huddle is a small group chat with text channels, voice, pictures, GIFs, polls, message replies, pins and search, a music bot, and two chat bots (Jenny AI and Luke Belmer) with matching custom pixel-art avatars.
 
 ## Join
 

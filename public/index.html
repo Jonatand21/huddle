@@ -344,7 +344,6 @@ html[data-theme="light"] body{background:radial-gradient(900px 520px at 8% -12%,
 .av img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
 .picrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .picrow .av{width:46px;height:46px;font-size:18px}
-.av.lk{background:linear-gradient(150deg,#f3c07a,#c2792c);color:#2a1405;font-weight:800;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
 
 /* ---------- themes: the button and its list ---------- */
 :root{--link:#7fe9d0}
@@ -754,50 +753,65 @@ const hueOf = n => [...n].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 360;
 const color = (n, h) => `hsl(${h ?? hueOf(n)} 60% 70%)`;
 // Names are text on the page background, so they follow the theme's lightness (--nl): pastel on dark, deeper on light.
 const nameColor = (n, h) => `hsl(${h ?? hueOf(n)} 60% var(--nl))`;
-const JENNY = (() => {
-  // 16x16 Minecraft-style Jenny portrait: blonde hair, warm skin and teal outfit.
-  const pal = {
-    D: '#98601f', Y: '#e8b94f', L: '#ffe18a', S: '#f2c5a0',
-    E: '#49352d', W: '#fff3df', C: '#49cbd0', T: '#168c9b',
-    O: '#263746', B: '#385a78'
-  };
-  const rows = [
-    '......DDDD......',
-    '....DDYYYYDD....',
-    '...DYYYYYYYYD...',
-    '..DYYYYYYYYYYD..',
-    '.DYYYYYYYYYYYYD.',
-    '.DYYLLLLLLLLYYD.',
-    '.DYYSSSSSSSSYYD.',
-    '.DYYSEWSSWESYYD.',
-    '.DYYSSSSSSSSYYD.',
-    '..DYYSSSSSSYYD..',
-    '...DYYYYYYYYD...',
-    '....DYYYYYYD....',
-    '...OOCCCCCCOO...',
-    '..OTCCCCCCCCTO..',
-    '.OOTTTTTTTTTTOO.',
-    'OOOBBBBBBBBBBOOO'
-  ];
+const pixelPortrait = (rows, pal) => {
   const rects = rows.map((row, y) => [...row].map((c, x) =>
     c === '.' ? '' : `<rect x="${x}" y="${y}" width="1" height="1" fill="${pal[c]}"/>`
   ).join('')).join('');
   return 'data:image/svg+xml,' + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">${rects}</svg>`
   );
-})();
+};
+const JENNY = pixelPortrait([
+  '......DDDD......',
+  '....DDYYYRRD....',
+  '...DYYYYRFRYD...',
+  '..DYYYYYYYYYYD..',
+  '.DYYYYYYYYYYYYD.',
+  '.DYYLLLLLLLLYYD.',
+  '.DYYSSSSSSSSYYD.',
+  '.DYYSEWSSWESYYD.',
+  '.DYYSSSSSSSSYYD.',
+  '..DYYSSSSSSYYD..',
+  '...DYYYYYYYYD...',
+  '....DYYYYYYD....',
+  '...PPPPPPPPPP...',
+  '..PQQPPPPPPQQP..',
+  '.PPPPPPPPPPPPPP.',
+  'PPPQPPPPPPQQPPPP'
+], {
+  D: '#4f3227', Y: '#8b5a3c', L: '#b87c57', S: '#f2c5a0',
+  E: '#49352d', W: '#fff3df', P: '#9c6ed1', Q: '#604189',
+  R: '#f28db1', F: '#ffd166'
+});
 const LUKE_NAME = 'Luke Belmer'; // the second AI bot: a character, not an assistant
+const LUKE = pixelPortrait([
+  '......DDDD......',
+  '....DDBBBBDD....',
+  '...DBBBBBBBBD...',
+  '..DBBBBBBBBBBD..',
+  '.DBBBBBBBBBBBBD.',
+  '.DBBLLLLLLLLBBD.',
+  '.DBBSSSSSSSSBBD.',
+  '.DBBSEWSSWESBBD.',
+  '.DBBSSSSSSSSBBD.',
+  '..DBBSSSSSSBBD..',
+  '.....SSSSSS.....',
+  '....KKKKKKKK....',
+  '...KKKKKKKKKK...',
+  '..KGGKKKKGGKKK..',
+  '.KKKKKKKKKKKKKK.',
+  'KKKKKKKKKKKKKKKK'
+], {
+  D: '#39281f', B: '#70452f', L: '#95603f', S: '#f1c39f',
+  E: '#39281f', W: '#fff3df', K: '#17191f', G: '#3a3d45'
+});
 let jennySrc = JENNY;
 { const probe = new Image(); probe.onload = () => { jennySrc = 'jenny.png'; }; probe.src = 'jenny.png'; } // use your own public/jenny.png if present
 function avatar(name, bot, hue, av) {
   const s = document.createElement('span');
-  if (bot && name === LUKE_NAME) { // Luke has his own warm tile, not Jenny's face
-    s.className = 'av lk'; s.textContent = 'L';
-    return s;
-  }
   if (bot) {
     s.className = 'av bot';
-    const i = new Image(); i.alt = ''; i.src = jennySrc;
+    const i = new Image(); i.alt = ''; i.src = name === LUKE_NAME ? LUKE : jennySrc;
     s.append(i); return s;
   }
   s.className = 'av';
