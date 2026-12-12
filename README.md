@@ -141,7 +141,7 @@ Every user has one of four roles: **Owner**, **Admin**, **User** (default) or **
 
 ## Voice
 
-When someone mutes their microphone, a muted-mic icon appears next to them in the voice channel list and the Online list, and next to your own name when you are the one muted.
+When someone mutes their microphone, a muted-mic icon appears next to them in the voice channel list and the Online list, and next to your own name when you are the one muted. While connected, use **Expand voice room** to open a near-fullscreen view of everyone in the call. Mute, leave, or return to chat from the controls; press Escape to return.
 
 ## Other server settings
 
