@@ -462,6 +462,31 @@ body.call-open #ytbox{z-index:60}
 @media(prefers-reduced-motion:reduce){#share-status:not([hidden]){animation:none}}
 .share-card.self{align-self:start}
 .share-card .self-note{display:grid;place-items:center;flex:1;min-height:80px;margin:0;color:var(--dim);text-align:center}
+/* activities */
+#act-bar{padding:8px 12px 0;border-top:1px solid var(--line);background:var(--bg0)}
+#act-bar+#me{border-top:0}
+#actbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+#actbtn.live{background:var(--acc);border-color:var(--acc);color:#06241c}
+#act{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:70;width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:14px 16px 16px;background:var(--bg1);border:1px solid var(--line2);border-radius:16px;box-shadow:var(--shadow)}
+#act[hidden]{display:none}
+#act .ah{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px}
+#act .ah h3{margin:0;font-size:16px}#act .ah .acts{display:flex;gap:6px}
+#act .ah button{padding:4px 10px;font-size:12px}
+.acard{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}
+.acard b{display:block;margin-bottom:2px}.acard span{color:var(--dim);font-size:13px}
+.wd{display:grid;gap:5px;justify-content:center;padding:6px 0 10px}
+.wr{display:grid;grid-template-columns:repeat(5,46px);gap:5px;position:relative}
+.wr small{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--dim)}
+.wc{height:46px;display:grid;place-items:center;border:2px solid var(--line2);border-radius:6px;font-size:22px;font-weight:800;text-transform:uppercase}
+.wc.f{border-color:var(--tx)}
+.wc.g,.wk.g{background:var(--acc);border-color:var(--acc);color:#06241c}
+.wc.y,.wk.y{background:var(--warn);border-color:var(--warn);color:#2a1c00}
+.wc.x,.wk.x{background:var(--bg3);border-color:var(--bg3);color:var(--dim)}
+.wmsg{min-height:20px;margin:0 0 8px;text-align:center;font-size:13px;color:var(--dim)}
+.wk-row{display:flex;justify-content:center;gap:4px;margin-bottom:4px}
+.wk{min-width:30px;height:42px;padding:0 6px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:6px;background:var(--bg2);font-size:13px;font-weight:700;text-transform:uppercase;cursor:pointer}
+.wk.wide{min-width:50px;font-size:11px}
+@media(max-width:420px){.wr{grid-template-columns:repeat(5,40px)}.wc{height:40px}.wk{min-width:26px;padding:0 4px}.wr small{display:none}}
 </style>
 </head>
 <body>
@@ -491,6 +516,7 @@ body.call-open #ytbox{z-index:60}
   <header><span>Huddle</span><span class="head-actions"><button class="pill ic" id="invite" type="button" title="Copy invite link" aria-label="Copy invite link"></button><button class="theme-switch" id="theme" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="listbox" aria-expanded="false"><span class="tsw" id="tsw" aria-hidden="true"></span><span class="chev" aria-hidden="true"></span></button></span><div id="themepop" role="listbox" aria-label="Theme"></div></header>
   <div id="chans"></div>
   <div id="vp"><b id="vr"></b><div><span>Voice connected</span><span><button class="pill ic" id="mute"></button> <button class="pill ic" id="lsbtn" title="Let Jenny listen" aria-label="Let Jenny listen" aria-pressed="false"></button> <button class="pill ic" id="sbbtn" title="Soundboard" aria-label="Soundboard"></button> <button class="pill" id="ytbtn" title="Show or hide the video" aria-label="Show or hide the video" aria-pressed="false" hidden>Video</button> <button class="pill" id="share-status" type="button" hidden>View shared screen</button> <button class="pill ic" id="screen-share" type="button" title="Share your screen" aria-label="Share your screen" aria-pressed="false"></button> <button class="pill ic" id="expand-call" type="button" title="Expand voice room" aria-label="Expand voice room" aria-expanded="false"></button> <button class="pill bad" id="leave">Leave</button></span></div></div>
+  <div id="act-bar"><button type="button" class="pill" id="actbtn" aria-haspopup="dialog"></button></div>
   <div id="me"><span class="av" id="meav"></span><span id="mename"></span><span class="role" id="merole" hidden></span><span class="mic-off" id="memute" hidden></span><button class="mu" id="gear" title="Settings" aria-label="Settings"></button></div>
 </aside>
 <main id="main">
@@ -540,6 +566,8 @@ body.call-open #ytbox{z-index:60}
   <div id="serr" role="alert"></div>
   <div class="row"><button type="button" class="pill" id="so"></button><button type="button" class="pill" id="sk">Cancel</button><button class="go">Save</button></div>
 </form></div>
+
+<section id="act" hidden role="dialog" aria-label="Activities"></section>
 
 <div id="scrim" hidden></div>
 <div id="ctx" role="menu"></div>
@@ -1616,7 +1644,7 @@ function leaveVoice(silent) {
   clearInterval(timers[me]); speaking(me, false);
   local?.getTracks().forEach(t => t.stop()); local = null;
   socket.emit('voice:leave'); room = null; muted = false;
-  $('#vp').classList.remove('on'); renderMeStatus(); renderChans(); vSeen = null; sharersSeen = null; renderDock();
+  $('#vp').classList.remove('on'); renderMeStatus(); renderChans(); vSeen = null; sharersSeen = null; renderDock(); actClear();
   if (!silent) playSound('vleave');
 }
 $('#leave').onclick = () => leaveVoice();
@@ -1697,6 +1725,95 @@ socket.on('music', s => {
   if (!cur || cur.id !== t.id) { stopMusic(); cur = t; startTrack(t, s.pos, s.paused); }
   else setPause(s.paused);
 });
+
+/* ---------- activities: a shared game for everyone in the voice channel ---------- */
+const ACTIVITIES = [{ id: 'wordle', name: 'Wordle', blurb: 'Guess the five-letter word together. The whole call shares six tries.' }];
+let act = null, actBuf = '', actOpen = false, actBusy = false;
+$('#actbtn').innerHTML = ico('<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M15.5 11h.01M18 13.5h.01"/>', 16) + '<span>Activities</span>';
+function renderActBtn() { $('#actbtn').classList.toggle('live', !!act && act.status === 'playing' && !actOpen); }
+function setActOpen(on) { actOpen = !!on; $('#act').hidden = !actOpen; if (actOpen) renderAct(); renderActBtn(); }
+function actClear() { act = null; actBuf = ''; setActOpen(false); }
+$('#actbtn').onclick = () => { if (!room) return toast('Join a voice channel to start an activity.'); setActOpen(!actOpen); };
+socket.on('activity', a => {
+  if (!room) return;
+  const fresh = a && (!act || act.id !== a.id), ended = !a && act;
+  act = a;
+  if (fresh) { actBuf = ''; if (a.status === 'playing') { if (a.by !== myName) toast(a.by + ' started Wordle'); setActOpen(true); } }
+  if (ended) { actBuf = ''; toast('The activity ended'); }
+  if (actOpen) renderAct();
+  renderActBtn();
+});
+function actBtn(label, fn, cls) { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'pill' + (cls ? ' ' + cls : ''), textContent: label }); b.onclick = fn; return b; }
+function renderAct() {
+  const box = $('#act'); box.replaceChildren();
+  const head = document.createElement('div'); head.className = 'ah';
+  head.append(Object.assign(document.createElement('h3'), { textContent: act ? 'Wordle' : 'Activities' }));
+  const acts = Object.assign(document.createElement('span'), { className: 'acts' });
+  if (act) acts.append(actBtn('End', () => confirm('End this activity for everyone in the call?') && socket.emit('activity:stop'), 'bad'));
+  acts.append(actBtn('Close', () => setActOpen(false)));
+  head.append(acts); box.append(head);
+  if (!act) {
+    ACTIVITIES.forEach(x => {
+      const c = document.createElement('div'); c.className = 'acard';
+      const t = document.createElement('div'); t.innerHTML = '<b></b><span></span>'; t.firstChild.textContent = x.name; t.lastChild.textContent = x.blurb;
+      c.append(t, actBtn('Start', () => socket.emit('activity:start', x.id), 'go')); box.append(c);
+    });
+    return;
+  }
+  // board: the call's guesses, then what you are typing, then empty rows
+  const board = document.createElement('div'); board.className = 'wd';
+  const best = {};
+  for (let r = 0; r < act.max; r++) {
+    const row = document.createElement('div'); row.className = 'wr';
+    const g = act.guesses[r], typing = !g && r === act.guesses.length && act.status === 'playing';
+    for (let i = 0; i < 5; i++) {
+      const cell = document.createElement('div'); cell.className = 'wc';
+      if (g) { cell.classList.add(g.res[i]); cell.textContent = g.word[i]; const rank = { x: 1, y: 2, g: 3 }; if ((rank[g.res[i]] || 0) > (rank[best[g.word[i]]] || 0)) best[g.word[i]] = g.res[i]; }
+      else if (typing && actBuf[i]) { cell.classList.add('f'); cell.textContent = actBuf[i]; }
+      row.append(cell);
+    }
+    if (g) row.append(Object.assign(document.createElement('small'), { textContent: g.by === myName ? 'you' : g.by }));
+    board.append(row);
+  }
+  box.append(board);
+  const msg = document.createElement('p'); msg.className = 'wmsg'; msg.setAttribute('aria-live', 'polite');
+  const last = act.guesses[act.guesses.length - 1];
+  msg.textContent = act.status === 'won' ? `Solved by ${last.by} in ${act.guesses.length}!` : act.status === 'lost' ? `Out of tries. The word was ${act.word.toUpperCase()}.` : 'Type a word and press Enter. Everyone in the call can guess.';
+  box.append(msg);
+  if (act.status !== 'playing') { const again = actBtn('Play again', () => socket.emit('activity:start', 'wordle'), 'go'); again.style.cssText = 'display:block;margin:0 auto'; box.append(again); return; }
+  ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'].forEach(line => {
+    const kr = document.createElement('div'); kr.className = 'wk-row';
+    [...line].forEach(ch => {
+      const k = document.createElement('button'); k.type = 'button'; k.className = 'wk' + (best[ch] ? ' ' + best[ch] : '');
+      k.textContent = ch === '+' ? 'Enter' : ch === '-' ? '⌫' : ch; if (ch === '+' || ch === '-') k.classList.add('wide');
+      k.setAttribute('aria-label', ch === '+' ? 'Enter' : ch === '-' ? 'Backspace' : ch);
+      k.onmousedown = e => e.preventDefault(); // keep typing focus where it was
+      k.onclick = () => actKey(ch === '+' ? 'Enter' : ch === '-' ? 'Backspace' : ch);
+      kr.append(k);
+    });
+    box.append(kr);
+  });
+}
+function actKey(k) {
+  if (!act || act.status !== 'playing') return;
+  if (k === 'Backspace') actBuf = actBuf.slice(0, -1);
+  else if (k === 'Enter') {
+    if (actBuf.length < 5) return toast('Not enough letters');
+    if (actBusy) return; actBusy = true;
+    socket.emit('activity:guess', { id: act.id, word: actBuf }, r => { actBusy = false; if (r && r.ok) actBuf = ''; else toast((r && r.error) || 'Could not send that guess'); renderAct(); });
+    return;
+  } else if (/^[a-z]$/i.test(k) && actBuf.length < 5) actBuf += k.toLowerCase();
+  renderAct();
+}
+addEventListener('keydown', e => {
+  if (!actOpen) return;
+  if (e.key === 'Escape') { e.stopPropagation(); setActOpen(false); return; }
+  if (!act || act.status !== 'playing' || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target;
+  if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+  if (e.key === 'Enter' && t && t.closest && t.closest('#act button')) return; // let a focused button do its own thing
+  if (e.key === 'Backspace' || e.key === 'Enter' || /^[a-z]$/i.test(e.key)) { e.preventDefault(); actKey(e.key); }
+}, true);
 
 /* ---------- admin: kick / ban ---------- */
 let isAdmin = false, onlineList = [], banList = [], modLog = [];

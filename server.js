@@ -6,6 +6,7 @@ const util = require('util');
 const db = require('./db');
 const { Server } = require('socket.io');
 const yts = require('yt-search');
+const WORDS = require('./wordle-words');
 
 const app = express();
 const server = http.createServer(app);
@@ -159,6 +160,20 @@ const voice = { Lounge: new Map(), 'Study hall': new Map() };
 const users = new Map(); // id -> { name, room, role, admin, muted, tries }
 const bans = new Map();  // ip -> { id, name, at } (loaded from the database at startup)
 const music = {};        // room -> { queue, cur, paused, offset, since, channel }
+const acts = {};         // voice room -> the shared activity everyone in the call is playing (Wordle)
+let actSeq = 0;
+// What clients may see: the secret word stays on the server until the game is over.
+const actView = (r) => {
+  const a = acts[r];
+  return a ? { id: a.id, type: a.type, by: a.by, status: a.status, max: a.max, guesses: a.guesses, word: a.status === 'playing' ? null : a.word } : null;
+};
+// g = right letter, right place; y = in the word elsewhere; x = not in the word (repeated letters handled like Wordle).
+function wordleScore(guess, word) {
+  const out = ['x', 'x', 'x', 'x', 'x'], left = {};
+  for (let i = 0; i < 5; i++) { if (guess[i] === word[i]) out[i] = 'g'; else left[word[i]] = (left[word[i]] || 0) + 1; }
+  for (let i = 0; i < 5; i++) if (out[i] !== 'g' && left[guess[i]] > 0) { out[i] = 'y'; left[guess[i]]--; }
+  return out.join('');
+}
 let banId = 0, trackId = 0;
 let modLog = [];         // the last 50 kicks, bans and unbans (also saved in the database)
 
@@ -833,7 +848,7 @@ io.on('connection', (socket) => {
     socket.leave('v:' + r);
     for (const id of voice[r].keys()) io.to(id).emit('peer-left', socket.id);
     u.room = null; u.muted = false; u.listen = false; u.screenSharing = false; u.await = 0;
-    if (!voice[r].size) { delete music[r]; delete vctx[r]; }
+    if (!voice[r].size) { delete music[r]; delete vctx[r]; delete acts[r]; }
     io.emit('voice', voiceState());
   };
 
@@ -1203,6 +1218,7 @@ io.on('connection', (socket) => {
     socket.join('v:' + room);
     cb && cb(peers);
     socket.emit('music', mstate(room));
+    socket.emit('activity', actView(room));
     io.emit('voice', voiceState());
   });
   socket.on('voice:leave', leave);
@@ -1229,6 +1245,36 @@ io.on('connection', (socket) => {
     if (!u || !u.room || u.muted === !!m) return;
     u.muted = !!m;
     io.emit('voice', voiceState());
+  });
+  /* activities: one shared game per voice channel; the server keeps the answer and checks every guess */
+  socket.on('activity:start', (type) => {
+    const u = users.get(socket.id);
+    if (!u || !u.room || type !== 'wordle' || !cool(u, 'actstart', 1500)) return;
+    const word = WORDS.answers[Math.floor(Math.random() * WORDS.answers.length)];
+    acts[u.room] = { id: ++actSeq, type: 'wordle', by: u.name, word, status: 'playing', max: 6, guesses: [] };
+    io.to('v:' + u.room).emit('activity', actView(u.room));
+  });
+  socket.on('activity:guess', (d, cb) => {
+    const u = users.get(socket.id), a = u && u.room && acts[u.room];
+    const reply = (r) => typeof cb === 'function' && cb(r);
+    if (!a || !d || d.id !== a.id) return reply({ ok: false, error: 'That game has ended.' });
+    if (a.status !== 'playing') return reply({ ok: false, error: 'The game is over.' });
+    if (!cool(u, 'actguess', 300)) return reply({ ok: false, error: 'Slow down a little.' });
+    const w = typeof d.word === 'string' ? d.word.toLowerCase() : '';
+    if (!/^[a-z]{5}$/.test(w)) return reply({ ok: false, error: 'Use five letters.' });
+    if (!WORDS.allowed.has(w)) return reply({ ok: false, error: 'Not in the word list.' });
+    if (a.guesses.some((g) => g.word === w)) return reply({ ok: false, error: 'Already guessed.' });
+    const res = wordleScore(w, a.word);
+    a.guesses.push({ word: w, res, by: u.name });
+    if (res === 'ggggg') a.status = 'won'; else if (a.guesses.length >= a.max) a.status = 'lost';
+    io.to('v:' + u.room).emit('activity', actView(u.room));
+    reply({ ok: true });
+  });
+  socket.on('activity:stop', () => {
+    const u = users.get(socket.id);
+    if (!u || !u.room || !acts[u.room]) return;
+    delete acts[u.room];
+    io.to('v:' + u.room).emit('activity', null);
   });
   socket.on('screen:share', (sharing) => {
     const u = users.get(socket.id);

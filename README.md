@@ -112,6 +112,14 @@ In a voice channel, click the robot button to let Jenny listen to **your** micro
 - Replies use the same `GEMINI_API_KEY` and rate limits as `@AI`. The recognition language is chosen in Settings.
 - Use headphones if you can: speakers can make other people's microphones pick up Jenny's voice.
 
+## Activities
+
+While you are in a voice channel, press **Activities** at the bottom left of the channel list to start a shared game for everyone in the call. It opens for the whole channel at once, and people who join later get the game that is already running.
+
+- **Wordle:** the whole call shares one board and six tries. Anyone can type a word (keyboard or the on-screen keys) and press Enter; each guess shows who made it. Green means the right letter in the right place, yellow means it is in the word elsewhere, grey means it is not in the word. The secret word stays on the server until the game ends, and guesses must be real five-letter words. **Play again** starts a new word, and **End** closes the activity for everyone.
+- Press **Close** (or Escape) to hide the window without ending the game; the Activities button turns green while a game is running and hidden. Leaving the voice channel closes it for you, and it ends when the last person leaves.
+- The word lists are in `wordle-words.js` (about 2,300 answers and 13,000 accepted guesses).
+
 ## Themes
 
 The button at the top of the channel list opens the theme list. Pick **Midnight**, **Forest**, **Ocean**, **Dusk**, **Ember**, **Lavender** or **Daylight** (light mode). The three small dots show each theme's main colours. The theme is saved on this device only, so each device can use its own. Use the arrow keys and Enter, or Escape to close the list, if you use a keyboard.
@@ -143,7 +151,7 @@ Every user has one of four roles: **Owner**, **Admin**, **User** (default) or **
 
 When someone mutes their microphone, a muted-mic icon appears next to them in the voice channel list and the Online list, and next to your own name when you are the one muted. While connected, use **Expand voice room** to open a near-fullscreen view of everyone in the call. Mute, leave, or return to chat from the controls; press Escape to return.
 
-- **Screen sharing:** click the screen button while connected, then choose a screen, window or browser tab in your browser's picker. The video appears in a panel above the chat for everyone in the call (drag its bottom edge to resize, or use **Fullscreen** / **Voice room** on a screen). Sharing runs up to 1080p at 30 fps with text sharpness prioritised. Click **Stop sharing** or use the browser's stop-sharing control to end it. Screen audio is not shared.
+- **Screen sharing:** click the screen button while connected, then choose a screen, window or browser tab in your browser's picker. The video appears in the expanded voice room for everyone in the call, and the screens share the room's height when several people share at once. Sharing runs up to 1080p at 30 fps with text sharpness prioritised. Screen audio is not shared. Whoever is sharing gets a red screen icon with a LIVE tag next to their name in the voice channel list, the Online list and the voice room. The voice channel shows a screen icon, the **View screen** button turns red and names who to watch, and you get a short notice when someone starts sharing. Your own screen is not mirrored back to you in the voice room.
 
 ## Other server settings
 
