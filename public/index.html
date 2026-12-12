@@ -419,6 +419,22 @@ html[data-theme="dusk"]{--bg0:#120a18;--bg1:#1a0f22;--bg2:#23142e;--bg3:#2e1b3c;
 html[data-theme="ember"]{--bg0:#150b07;--bg1:#1e100a;--bg2:#2a1610;--bg3:#382018;--line:#41261b;--line2:#5a3626;--tx:#fdf0e8;--dim:#c1a091;--acc:#ff9a5a;--acc2:#ff6b6b;--warn:#ffd166;--bad:#ff6b6b;--link:#ffb385;--nl:80%}
 html[data-theme="lavender"]{--bg0:#0e0d18;--bg1:#16152a;--bg2:#1e1c38;--bg3:#272445;--line:#302c54;--line2:#423c70;--tx:#efedfb;--dim:#a59fc4;--acc:#a99bff;--acc2:#7cc8ff;--warn:#f5c76a;--bad:#f27a94;--link:#bfb3ff;--nl:78%}
 html[data-theme="light"]{--link:#007a8a}
+.talk .av.bot{box-shadow:0 0 0 2px var(--bg1),0 0 0 4px var(--acc)}
+/* Shared screens and the music video, shown right in the chat view (no fullscreen needed) */
+#share-dock{display:flex;flex-wrap:wrap;gap:10px;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--bg1);max-height:62vh;min-height:120px;overflow:auto;resize:vertical}
+#share-dock[hidden]{display:none}
+.dock-card{flex:1 1 420px;min-width:0;max-width:1100px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}
+.dock-card header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px 6px;font-size:13px;font-weight:700;min-height:26px}
+.dock-card header>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dock-card header .acts{display:flex;gap:6px;flex:none}
+.dock-card header button{padding:3px 9px;font-size:12px}
+.dock-card video{display:block;width:100%;max-height:52vh;aspect-ratio:16/9;object-fit:contain;border-radius:8px;background:#000}
+.dock-card.self{flex:0 1 auto;padding:6px 12px}
+.yt-slot{flex:1 1 420px;min-width:0;max-width:1100px}
+.yt-slot[hidden]{display:none}
+.yt-slot::before{content:'';display:block;height:34px}
+.yt-slot::after{content:'';display:block;aspect-ratio:16/9}
+body.call-open #ytbox{z-index:60}
 </style>
 </head>
 <body>
@@ -450,6 +466,7 @@ html[data-theme="light"]{--link:#007a8a}
   <header class="top"><button type="button" class="pill ic only-sm" id="menu" aria-label="Show channels" aria-expanded="false"></button><span id="title"></span><span class="top-actions"><button type="button" class="pill ic" id="search-toggle" aria-label="Search messages" title="Search messages"></button><button type="button" class="pill ic" id="pins-toggle" aria-label="View pinned messages" title="View pinned messages"></button></span><button type="button" class="pill ic only-sm" id="who" aria-label="Show people" aria-expanded="false"></button></header>
   <section id="searchbar" hidden aria-label="Search messages"><div class="search-row"><input id="search-input" type="search" maxlength="100" placeholder="Search this channel" aria-label="Search current channel messages" autocomplete="off"><button type="button" class="pill ic" id="search-close" aria-label="Close search"></button></div><div id="search-results" role="list"></div></section>
   <section id="pinpanel" hidden aria-label="Pinned messages"><div class="panel-head"><span>Pinned messages</span><button type="button" class="pill ic" id="pins-close" aria-label="Close pinned messages"></button></div><div id="pin-list" role="list"></div></section>
+  <section id="share-dock" hidden aria-label="Shared screens and video"><div class="yt-slot" id="yt-slot-dock" hidden></div></section>
   <div id="msgs"></div>
   <div id="send">
     <div id="typing" aria-live="polite"></div>
@@ -465,7 +482,7 @@ html[data-theme="light"]{--link:#007a8a}
 <div id="call-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="call-title">
   <section class="call-room">
     <header class="call-head"><div><small>VOICE ROOM</small><h2 id="call-title"></h2><p id="call-count"></p></div><button type="button" class="pill ic" id="call-close" aria-label="Return to chat"></button></header>
-    <section id="call-shares" hidden aria-label="Shared screens"></section>
+    <section id="call-shares" hidden aria-label="Shared screens"><div class="yt-slot" id="yt-slot-call" hidden></div></section>
     <div id="call-people" aria-live="polite"></div>
     <footer class="call-controls"><button type="button" class="pill" id="call-mute"></button><button type="button" class="pill" id="call-share"></button><button type="button" class="pill bad" id="call-leave">Leave voice</button></footer>
   </section>
@@ -507,6 +524,8 @@ let replyTarget = null, channelPins = [], searchTimer = null, searchRequest = 0;
 let textCh = [], voiceSt = {};
 let screenStream = null, screenTrack = null;
 const pcs = {}, timers = {}, videoSenders = {}, remoteVideos = {};
+const slotDock = $('#yt-slot-dock'), slotCall = $('#yt-slot-call');
+const SHARE_BITRATE = 4000000; // bits per second sent to each viewer; the browser still lowers it on a weak connection
 const localMuted = new Set(); // other users you have muted (only affects you)
 // Remembered on this device: your mic mute, music volume, people you muted and their volume (by name, since ids change per visit).
 const store = (() => { try { return JSON.parse(localStorage.getItem('huddle-local')) || {}; } catch { return {}; } })();
@@ -1282,16 +1301,29 @@ function watch(stream, id) {
     speaking(id, s / buf.length > 2.5);
   }, 120);
 }
+// Ask the browser to keep text sharp (resolution first) and allow a high bitrate for the screen picture.
+async function tuneShare(sender) {
+  try {
+    const prm = sender.getParameters();
+    if (!prm.encodings || !prm.encodings.length) return; // not negotiated yet; retried when the connection settles
+    prm.encodings[0].maxBitrate = SHARE_BITRATE;
+    prm.encodings[0].maxFramerate = 30;
+    prm.degradationPreference = 'maintain-resolution';
+    await sender.setParameters(prm);
+  } catch (e) { console.warn('Could not tune the screen share quality:', e); }
+}
 function connect(id, initiator) {
   const p = new RTCPeerConnection(ICE); pcs[id] = p; p.q = Promise.resolve();
   p.onicecandidate = e => e.candidate && socket.emit('signal', { to: id, data: { candidate: e.candidate } });
   const video = p.addTransceiver('video', { direction: 'sendrecv' });
   videoSenders[id] = video.sender;
   if (screenTrack) video.sender.replaceTrack(screenTrack).catch(e => console.warn('Could not attach the screen share to a new peer:', e));
+  p.onsignalingstatechange = () => { if (p.signalingState === 'stable' && screenTrack) tuneShare(video.sender); };
   p.ontrack = e => {
     if (e.track.kind === 'video') {
       remoteVideos[id] = e.streams[0] || new MediaStream([e.track]);
-      e.track.onended = () => { delete remoteVideos[id]; if (!$('#call-overlay').hidden) renderCallRoom(); };
+      e.track.onended = () => { delete remoteVideos[id]; renderDock(); if (!$('#call-overlay').hidden) renderCallRoom(); };
+      renderDock();
       if (!$('#call-overlay').hidden) renderCallRoom();
       return;
     }
@@ -1325,6 +1357,7 @@ function drop(id) {
   delete videoSenders[id]; delete remoteVideos[id];
   document.getElementById('a-' + id)?.remove();
   clearInterval(timers[id]); delete timers[id];
+  renderDock();
   if (!$('#call-overlay').hidden) renderCallRoom();
 }
 socket.on('peer-left', drop);
@@ -1335,6 +1368,7 @@ function renderShareStatus() {
   button.hidden = !shared.length;
   button.textContent = shared.length > 1 ? 'View screens' : 'View screen';
   button.setAttribute('aria-label', shared.length > 1 ? 'View shared screens' : 'View shared screen');
+  renderDock();
 }
 function setShareButtons() {
   const sharing = !!screenStream;
@@ -1347,12 +1381,60 @@ function setShareButtons() {
   $('#call-share').setAttribute('aria-label', label);
   $('#call-share').setAttribute('aria-pressed', sharing ? 'true' : 'false');
 }
+const ytShown = () => !!room && $('#ytbox').classList.contains('on');
+// The music video is one iframe that must never be moved in the DOM (it would reload), so it floats
+// over an invisible slot: in the chat view's dock, or in the voice room when that is open.
+function placeYt() {
+  const box = $('#ytbox');
+  if (!box.classList.contains('on')) return;
+  const slot = $('#call-overlay').hidden ? slotDock : slotCall, r = slot.getBoundingClientRect();
+  if (!r.width || !r.height) { box.style.left = box.style.top = box.style.width = box.style.right = box.style.bottom = ''; return; }
+  Object.assign(box.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', right: 'auto', bottom: 'auto' });
+}
+function renderDock() {
+  const dock = $('#share-dock'), yt = ytShown();
+  const shared = room ? (voiceSt[room] || []).filter(person => person.screenSharing) : [];
+  const keep = new Set(shared.map(person => person.id));
+  dock.querySelectorAll('.dock-card').forEach(card => { if (!keep.has(card.dataset.share)) card.remove(); });
+  shared.forEach(person => {
+    const mine = person.id === me, stream = mine ? null : remoteVideos[person.id];
+    let card = dock.querySelector(`.dock-card[data-share="${person.id}"]`);
+    if (card && card._stream === stream) return; // unchanged: keep the playing video as it is
+    const fresh = document.createElement('article');
+    fresh.className = 'dock-card' + (mine ? ' self' : ''); fresh.dataset.share = person.id; fresh._stream = stream;
+    const header = document.createElement('header');
+    header.append(Object.assign(document.createElement('span'), { textContent: mine ? 'You are sharing your screen' : person.name + "'s screen" }));
+    const acts = Object.assign(document.createElement('span'), { className: 'acts' });
+    fresh.append(header);
+    if (stream) {
+      const video = Object.assign(document.createElement('video'), { autoplay: true, muted: true, playsInline: true, controls: true });
+      video.srcObject = stream;
+      const full = Object.assign(document.createElement('button'), { type: 'button', className: 'pill', textContent: 'Fullscreen', title: 'Show this screen fullscreen' });
+      full.onclick = () => (video.requestFullscreen ? video.requestFullscreen() : video.webkitEnterFullscreen?.());
+      const big = Object.assign(document.createElement('button'), { type: 'button', className: 'pill', textContent: 'Voice room', title: 'Open the expanded voice room' });
+      big.onclick = openCallRoom;
+      acts.append(full, big); header.append(acts);
+      fresh.append(video);
+    } else if (!mine) {
+      fresh.append(Object.assign(document.createElement('p'), { className: 'share-waiting', textContent: 'Connecting to screen share…' }));
+    }
+    if (card) card.replaceWith(fresh); else dock.insertBefore(fresh, slotDock);
+  });
+  slotDock.hidden = !yt; slotCall.hidden = !yt;
+  dock.hidden = !room || (!shared.length && !yt);
+  placeYt();
+}
+new ResizeObserver(placeYt).observe(slotDock); new ResizeObserver(placeYt).observe(slotCall);
+addEventListener('resize', placeYt);
+setInterval(placeYt, 400); // catches layout shifts above the dock (search bar, pinned list)
+
 function renderScreenShares() {
   const section = $('#call-shares'), box = $('.call-room');
   const shared = room ? (voiceSt[room] || []).filter(person => person.screenSharing) : [];
+  const yt = ytShown();
   section.replaceChildren();
-  section.hidden = !shared.length;
-  box.classList.toggle('has-shares', !!shared.length);
+  section.hidden = !shared.length && !yt;
+  box.classList.toggle('has-shares', !!shared.length || yt);
   shared.forEach(person => {
     const card = document.createElement('article'); card.className = 'share-card';
     const header = document.createElement('header');
@@ -1368,6 +1450,8 @@ function renderScreenShares() {
     }
     section.append(card);
   });
+  section.append(slotCall); slotCall.hidden = !yt;
+  placeYt();
 }
 async function startScreenShare() {
   if (!room || !local) return;
@@ -1378,7 +1462,7 @@ async function startScreenShare() {
   const startRoom = room, startLocal = local;
   let stream;
   try {
-    stream = await navigator.mediaDevices.getDisplayMedia({ video: { width: { ideal: 1280, max: 1920 }, height: { ideal: 720, max: 1080 }, frameRate: { ideal: 15, max: 30 } }, audio: false });
+    stream = await navigator.mediaDevices.getDisplayMedia({ video: { width: { ideal: 1920, max: 2560 }, height: { ideal: 1080, max: 1440 }, frameRate: { ideal: 30, max: 30 } }, audio: false });
   } catch (e) {
     toast(e.name === 'NotAllowedError' || e.name === 'AbortError' ? 'Screen sharing was canceled.' : 'Could not start screen sharing: ' + e.message);
     return;
@@ -1387,9 +1471,11 @@ async function startScreenShare() {
   const track = stream.getVideoTracks()[0];
   if (!track) { stream.getTracks().forEach(t => t.stop()); toast('No screen video was selected.'); return; }
   screenStream = stream; screenTrack = track;
+  try { track.contentHint = 'detail'; } catch {} // favour sharp text over smooth motion
   track.onended = () => stopScreenShare();
   setShareButtons();
   const results = await Promise.allSettled(Object.values(videoSenders).map(sender => sender.replaceTrack(track)));
+  await Promise.all(Object.values(videoSenders).map(tuneShare));
   const failed = results.filter(result => result.status === 'rejected');
   failed.forEach(result => console.error('Could not send the screen share to a peer:', result.reason));
   if (room !== startRoom || local !== startLocal || screenStream !== stream) return;
@@ -1447,6 +1533,7 @@ function openCallRoom() {
   renderCallRoom();
   $('#call-overlay').hidden = false;
   document.body.classList.add('call-open');
+  renderDock();
   $('#expand-call').setAttribute('aria-expanded', 'true');
   $('#call-close').focus();
 }
@@ -1455,6 +1542,7 @@ function closeCallRoom(restoreFocus) {
   if (overlay.hidden) return;
   overlay.hidden = true;
   document.body.classList.remove('call-open');
+  renderDock();
   $('#expand-call').setAttribute('aria-expanded', 'false');
   if (restoreFocus !== false && room) $('#expand-call').focus();
 }
@@ -1503,7 +1591,7 @@ function leaveVoice(silent) {
   clearInterval(timers[me]); speaking(me, false);
   local?.getTracks().forEach(t => t.stop()); local = null;
   socket.emit('voice:leave'); room = null; muted = false;
-  $('#vp').classList.remove('on'); renderMeStatus(); renderChans(); vSeen = null;
+  $('#vp').classList.remove('on'); renderMeStatus(); renderChans(); vSeen = null; renderDock();
   if (!silent) playSound('vleave');
 }
 $('#leave').onclick = () => leaveVoice();
@@ -1529,15 +1617,26 @@ function setVideo(t) {
   const box = $('#ytbox'), btn = $('#ytbtn'), on = !!t && t.kind === 'yt';
   btn.hidden = !on;
   if (!on) { box.classList.remove('on'); $('#ytt').textContent = ''; videoHidden = false; }
-  else { $('#ytt').textContent = t.title || 'YouTube'; box.classList.toggle('on', !videoHidden); }
+  else { $('#ytt').textContent = (t.by ? 'Jenny · ' : '') + (t.title || 'YouTube'); box.classList.toggle('on', !videoHidden); }
   btn.setAttribute('aria-pressed', box.classList.contains('on') ? 'true' : 'false');
+  renderDock();
 }
 function stopMusic() { cur = null; mp.pause(); setVideo(null); try { yt && yt.stopVideo && yt.stopVideo(); } catch {} }
 $('#ytbtn').onclick = () => {
   videoHidden = !videoHidden;
   $('#ytbox').classList.toggle('on', !videoHidden);
   $('#ytbtn').setAttribute('aria-pressed', videoHidden ? 'false' : 'true');
+  renderDock();
 };
+// Jenny acts like a person in the call: her green ring lights while a song plays or she is speaking.
+setInterval(() => {
+  let playing = false;
+  if (room && cur && vol > 0) {
+    if (cur.kind === 'audio') playing = !mp.paused && !mp.ended && mp.readyState > 2;
+    else { try { playing = !!yt && !!yt.getPlayerState && yt.getPlayerState() === 1; } catch {} }
+  }
+  speaking('bot', !!room && (playing || ttsN > 0));
+}, 150);
 function startTrack(t, pos, paused) {
   setVideo(t);
   if (t.kind === 'audio') {

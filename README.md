@@ -101,7 +101,7 @@ Slash commands (type `/` to see suggestions, `/help` lists them): `/me`, `/shrug
 
 ## Music and video
 
-In a voice channel, `!play <YouTube link>` (or asking Jenny AI to play something) starts a song for everyone in the channel at the same time. When the track is a YouTube video, a small player appears at the bottom right of the page with the track title. Use the **Video** button in the voice panel to hide or show it, for example to save bandwidth on a phone. The button only appears while a YouTube video is the current track.
+In a voice channel, `!play <YouTube link>` (or asking Jenny AI to play something) starts a song for everyone in the channel at the same time. When the track is a YouTube video, the video appears as a card next to any shared screens (in the chat view and in the expanded voice room), titled with the track. Jenny's avatar gets the green speaking ring while a song plays or she talks. Use the **Video** button in the voice panel to hide or show it, for example to save bandwidth on a phone. The button only appears while a YouTube video is the current track.
 
 ## Jenny in voice calls
 
@@ -143,7 +143,7 @@ Every user has one of four roles: **Owner**, **Admin**, **User** (default) or **
 
 When someone mutes their microphone, a muted-mic icon appears next to them in the voice channel list and the Online list, and next to your own name when you are the one muted. While connected, use **Expand voice room** to open a near-fullscreen view of everyone in the call. Mute, leave, or return to chat from the controls; press Escape to return.
 
-- **Screen sharing:** click the screen button while connected, then choose a screen, window or browser tab in your browser's picker. The video appears in the expanded voice room for everyone in the call. Click **Stop sharing** or use the browser's stop-sharing control to end it. Screen audio is not shared.
+- **Screen sharing:** click the screen button while connected, then choose a screen, window or browser tab in your browser's picker. The video appears in a panel above the chat for everyone in the call (drag its bottom edge to resize, or use **Fullscreen** / **Voice room** on a screen). Sharing runs up to 1080p at 30 fps with text sharpness prioritised. Click **Stop sharing** or use the browser's stop-sharing control to end it. Screen audio is not shared.
 
 ## Other server settings
 
