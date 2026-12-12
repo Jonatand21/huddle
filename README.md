@@ -101,7 +101,7 @@ Slash commands (type `/` to see suggestions, `/help` lists them): `/me`, `/shrug
 
 ## Music and video
 
-In a voice channel, `!play <YouTube link>` (or asking Jenny AI to play something) starts a song for everyone in the channel at the same time. When the track is a YouTube video, the video appears as a card next to any shared screens (in the chat view and in the expanded voice room), titled with the track. Jenny's avatar gets the green speaking ring while a song plays or she talks. Use the **Video** button in the voice panel to hide or show it, for example to save bandwidth on a phone. The button only appears while a YouTube video is the current track.
+In a voice channel, `!play <YouTube link>` (or asking Jenny AI to play something) starts a song for everyone in the channel at the same time. When the track is a YouTube video, a small player appears at the bottom right of the page with the track title. In the expanded voice room the video moves into the share area, like a shared screen. Jenny's avatar gets the green speaking ring while a song plays or she talks. Use the **Video** button in the voice panel to hide or show it, for example to save bandwidth on a phone. The button only appears while a YouTube video is the current track.
 
 ## Jenny in voice calls
 

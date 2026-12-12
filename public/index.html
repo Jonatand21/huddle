@@ -420,7 +420,7 @@ html[data-theme="ember"]{--bg0:#150b07;--bg1:#1e100a;--bg2:#2a1610;--bg3:#382018
 html[data-theme="lavender"]{--bg0:#0e0d18;--bg1:#16152a;--bg2:#1e1c38;--bg3:#272445;--line:#302c54;--line2:#423c70;--tx:#efedfb;--dim:#a59fc4;--acc:#a99bff;--acc2:#7cc8ff;--warn:#f5c76a;--bad:#f27a94;--link:#bfb3ff;--nl:78%}
 html[data-theme="light"]{--link:#007a8a}
 .talk .av.bot{box-shadow:0 0 0 2px var(--bg1),0 0 0 4px var(--acc)}
-/* Shared screens and the music video, shown right in the chat view (no fullscreen needed) */
+/* Shared screens, shown right in the chat view (no fullscreen needed) */
 #share-dock{display:flex;flex-wrap:wrap;gap:10px;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--bg1);max-height:62vh;min-height:120px;overflow:auto;resize:vertical}
 #share-dock[hidden]{display:none}
 .dock-card{flex:1 1 420px;min-width:0;max-width:1100px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}
@@ -1387,7 +1387,8 @@ const ytShown = () => !!room && $('#ytbox').classList.contains('on');
 function placeYt() {
   const box = $('#ytbox');
   if (!box.classList.contains('on')) return;
-  const slot = $('#call-overlay').hidden ? slotDock : slotCall, r = slot.getBoundingClientRect();
+  // Normal view: the small box in the bottom-right corner. Expanded voice room: it sits in the share area like a shared screen.
+  const r = $('#call-overlay').hidden ? { width: 0, height: 0 } : slotCall.getBoundingClientRect();
   if (!r.width || !r.height) { box.style.left = box.style.top = box.style.width = box.style.right = box.style.bottom = ''; return; }
   Object.assign(box.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', right: 'auto', bottom: 'auto' });
 }
@@ -1420,8 +1421,8 @@ function renderDock() {
     }
     if (card) card.replaceWith(fresh); else dock.insertBefore(fresh, slotDock);
   });
-  slotDock.hidden = !yt; slotCall.hidden = !yt;
-  dock.hidden = !room || (!shared.length && !yt);
+  slotDock.hidden = true; slotCall.hidden = !yt;
+  dock.hidden = !room || !shared.length;
   placeYt();
 }
 new ResizeObserver(placeYt).observe(slotDock); new ResizeObserver(placeYt).observe(slotCall);
