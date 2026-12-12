@@ -38,6 +38,17 @@ The default model is `gemini-3.1-flash-lite`. You can override it by setting `GE
 
 Google's free tier has usage limits and may use submitted content to improve Google products. Check [Gemini API pricing and free-tier details](https://ai.google.dev/gemini-api/docs/pricing) before using it with private conversations.
 
+## Luke Belmer (character bot)
+
+Luke Belmer is a second bot. He has one thing on his mind: a story about Tristan Tate, a video, Johnnie Walker at duty-free, the war room and "I studied, bro". Whatever you say to him, he finds a link between it and that story, and he answers in one to three short, confident sentences.
+
+- Ask him with `@Luke <anything>`, `!luke <anything>` or `/luke <anything>`. The `@` list suggests him too.
+- He stays in character and never calls himself an AI. He does not give medical, legal or financial advice, and he drops the joke if someone may be in danger.
+- He uses the same `GEMINI_API_KEY` as Jenny AI, and the same shared request limit. Each person gets one answer every 6 seconds.
+- He only speaks when you address him, so the chat stays quiet.
+- **He answers at most once per 20 messages in a channel.** After each answer he counts the next messages and stays quiet until the 20th. A pause of 10 minutes also lets him answer again. Set `LUKE_EVERY` on the server to change the number (for example `LUKE_EVERY=5`).
+- He never reads his own messages, so he cannot answer himself and cannot start a loop with Jenny AI.
+
 ## Deploy on Render with persistent accounts
 
 **Important:** Render web-service filesystems are ephemeral by default. Accounts stored in `data/accounts.json` can disappear after a restart or redeploy. For persistent accounts, connect PostgreSQL:
