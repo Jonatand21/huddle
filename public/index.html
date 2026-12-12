@@ -493,6 +493,13 @@ body.call-open #ytbox{z-index:60}
 .wk-row{display:flex;justify-content:center;gap:4px;margin-bottom:4px}
 .wk{min-width:30px;height:42px;padding:0 6px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:6px;background:var(--bg2);font-size:13px;font-weight:700;text-transform:uppercase;cursor:pointer}
 .wk.wide{min-width:50px;font-size:11px}
+.ttt-grid{display:grid;grid-template-columns:repeat(3,80px);gap:7px;justify-content:center;padding:8px 0 12px}
+.ttt-cell{aspect-ratio:1;display:grid;place-items:center;padding:0;border:1px solid var(--line2);border-radius:10px;background:var(--bg2);font-size:42px;font-weight:900;cursor:pointer}
+.ttt-cell:not(:disabled):hover{background:var(--bg3);border-color:var(--acc)}
+.ttt-cell:disabled{cursor:default}
+.ttt-cell.x{color:var(--acc)}
+.ttt-cell.o{color:var(--warn)}
+.ttt-cell.win{background:color-mix(in srgb,var(--acc) 20%,var(--bg2));border-color:var(--acc)}
 @media(max-width:420px){.wr{grid-template-columns:repeat(5,40px)}.wc{height:40px}.wk{min-width:26px;padding:0 4px}.wr small{display:none}}
 </style>
 </head>
@@ -1734,9 +1741,13 @@ socket.on('music', s => {
 });
 
 /* ---------- activities: a shared game for everyone in the voice channel ---------- */
-const ACTIVITIES = [{ id: 'wordle', name: 'Wordle', blurb: 'Guess the five-letter word together. The whole call shares six tries.' }];
+const ACTIVITIES = [
+  { id: 'wordle', name: 'Wordle', blurb: 'Guess the five-letter word together. The whole call shares six tries.' },
+  { id: 'tictactoe', name: 'Tic-Tac-Toe', blurb: 'Take turns placing X and O. First to get three in a row wins.' }
+];
 let act = null, actBuf = '', actOpen = false, actBusy = false;
 $('#actbtn').innerHTML = ico('<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M15.5 11h.01M18 13.5h.01"/>', 16) + '<span>Activities</span>';
+const activityName = type => ACTIVITIES.find(item => item.id === type)?.name || 'Activity';
 function renderActBtn() { $('#actbtn').classList.toggle('live', !!act && act.status === 'playing' && !actOpen); }
 function setActOpen(on) { actOpen = !!on; $('#act').hidden = !actOpen; if (actOpen) renderAct(); renderActBtn(); }
 function actClear() { act = null; actBuf = ''; setActOpen(false); }
@@ -1745,16 +1756,48 @@ socket.on('activity', a => {
   if (!room) return;
   const fresh = a && (!act || act.id !== a.id), ended = !a && act;
   act = a;
-  if (fresh) { actBuf = ''; if (a.status === 'playing') { if (a.by !== myName) toast(a.by + ' started Wordle'); setActOpen(true); } }
+  if (fresh) { actBuf = ''; actBusy = false; if (a.status === 'playing') { if (a.by !== myName) toast(a.by + ' started ' + activityName(a.type)); setActOpen(true); } }
   if (ended) { actBuf = ''; toast('The activity ended'); }
   if (actOpen) renderAct();
   renderActBtn();
 });
 function actBtn(label, fn, cls) { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'pill' + (cls ? ' ' + cls : ''), textContent: label }); b.onclick = fn; return b; }
+function renderTicTacToe(box) {
+  const { x, o } = act.players, xTurn = act.turn === 'x';
+  const isX = x.id === me, isO = o?.id === me, canClaimO = !o && !isX && !xTurn;
+  const grid = document.createElement('div'); grid.className = 'ttt-grid'; grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', 'Tic-Tac-Toe board');
+  act.board.forEach((mark, index) => {
+    const cell = actBtn(mark ? mark.toUpperCase() : '', () => {
+      if (actBusy) return;
+      actBusy = true;
+      socket.emit('activity:move', { id: act.id, index }, result => {
+        actBusy = false;
+        if (!result || !result.ok) toast(result?.error || 'Could not make that move.');
+        if (actOpen) renderAct();
+      });
+    });
+    cell.classList.add('ttt-cell');
+    if (mark) cell.classList.add(mark);
+    if (act.winning.includes(index)) cell.classList.add('win');
+    cell.disabled = act.status !== 'playing' || !!mark || !((isX && xTurn) || (isO && !xTurn) || canClaimO);
+    cell.setAttribute('aria-label', 'Square ' + (index + 1) + (mark ? ', ' + mark.toUpperCase() : ', empty'));
+    grid.append(cell);
+  });
+  box.append(grid);
+  const message = document.createElement('p'); message.className = 'wmsg'; message.setAttribute('aria-live', 'polite');
+  if (act.status === 'won') message.textContent = act.players[act.winner].name + ' (' + act.winner.toUpperCase() + ') wins!';
+  else if (act.status === 'draw') message.textContent = "It's a draw!";
+  else if (canClaimO) message.textContent = 'Your turn—click an empty square to join as O.';
+  else if (!o) message.textContent = isX ? (xTurn ? 'Your turn as X. Another player can join as O after your move.' : 'Waiting for another player to join as O.') : xTurn ? x.name + ' moves first; then you can join as O.' : 'Your turn as X.';
+  else if ((xTurn ? x : o).id === me) message.textContent = 'Your turn as ' + act.turn.toUpperCase() + '.';
+  else message.textContent = (xTurn ? x.name : o.name) + "'s turn. " + (isX ? 'You are X.' : isO ? 'You are O.' : 'You are watching.');
+  box.append(message);
+  if (act.status !== 'playing') { const again = actBtn('Play again', () => socket.emit('activity:start', act.type), 'go'); again.style.cssText = 'display:block;margin:0 auto'; box.append(again); }
+}
 function renderAct() {
   const box = $('#act'); box.replaceChildren();
   const head = document.createElement('div'); head.className = 'ah';
-  head.append(Object.assign(document.createElement('h3'), { textContent: act ? 'Wordle' : 'Activities' }));
+  head.append(Object.assign(document.createElement('h3'), { textContent: act ? activityName(act.type) : 'Activities' }));
   const acts = Object.assign(document.createElement('span'), { className: 'acts' });
   if (act) acts.append(actBtn('End', () => confirm('End this activity for everyone in the call?') && socket.emit('activity:stop'), 'bad'));
   acts.append(actBtn('Close', () => setActOpen(false)));
@@ -1767,6 +1810,7 @@ function renderAct() {
     });
     return;
   }
+  if (act.type === 'tictactoe') { renderTicTacToe(box); return; }
   // board: the call's guesses, then what you are typing, then empty rows
   const board = document.createElement('div'); board.className = 'wd';
   const best = {};
@@ -1815,7 +1859,7 @@ function actKey(k) {
 addEventListener('keydown', e => {
   if (!actOpen) return;
   if (e.key === 'Escape') { e.stopPropagation(); setActOpen(false); return; }
-  if (!act || act.status !== 'playing' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!act || act.type !== 'wordle' || act.status !== 'playing' || e.ctrlKey || e.metaKey || e.altKey) return;
   const t = e.target;
   if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
   if (e.key === 'Enter' && t && t.closest && t.closest('#act button')) return; // let a focused button do its own thing

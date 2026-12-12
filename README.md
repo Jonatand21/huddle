@@ -117,6 +117,7 @@ In a voice channel, click the robot button to let Jenny listen to **your** micro
 While you are in a voice channel, press **Activities** at the bottom left of the channel list to start a shared game for everyone in the call. It opens for the whole channel at once, and people who join later get the game that is already running.
 
 - **Wordle:** the whole call shares one board and six tries. Anyone can type a word (keyboard or the on-screen keys) and press Enter; each guess shows who made it. Green means the right letter in the right place, yellow means it is in the word elsewhere, grey means it is not in the word. The secret word stays on the server until the game ends, and guesses must be real five-letter words. **Play again** starts a new word, and **End** closes the activity for everyone.
+- **Tic-Tac-Toe:** the person who starts is X; another person in the call claims O by making their first move. Everyone else can watch. Turns and wins are checked on the server, and **Play again** starts a fresh board. The game ends if either player leaves the call.
 - Press **Close** (or Escape) to hide the window without ending the game; the Activities button turns green while a game is running and hidden. Leaving the voice channel closes it for you, and it ends when the last person leaves.
 - The word lists are in `wordle-words.js` (about 2,300 answers and 13,000 accepted guesses).
 

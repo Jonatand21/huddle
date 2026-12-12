@@ -160,12 +160,15 @@ const voice = { Lounge: new Map(), 'Study hall': new Map() };
 const users = new Map(); // id -> { name, room, role, admin, muted, tries }
 const bans = new Map();  // ip -> { id, name, at } (loaded from the database at startup)
 const music = {};        // room -> { queue, cur, paused, offset, since, channel }
-const acts = {};         // voice room -> the shared activity everyone in the call is playing (Wordle)
+const acts = {};         // voice room -> the shared activity everyone in the call is playing
 let actSeq = 0;
-// What clients may see: the secret word stays on the server until the game is over.
+const TTT_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const actView = (r) => {
   const a = acts[r];
-  return a ? { id: a.id, type: a.type, by: a.by, status: a.status, max: a.max, guesses: a.guesses, word: a.status === 'playing' ? null : a.word } : null;
+  if (!a) return null;
+  if (a.type === 'wordle') return { id: a.id, type: a.type, by: a.by, status: a.status, max: a.max, guesses: a.guesses, word: a.status === 'playing' ? null : a.word };
+  if (a.type === 'tictactoe') return { id: a.id, type: a.type, by: a.by, status: a.status, board: a.board, turn: a.turn, players: a.players, winner: a.winner, winning: a.winning };
+  return null;
 };
 // g = right letter, right place; y = in the word elsewhere; x = not in the word (repeated letters handled like Wordle).
 function wordleScore(guess, word) {
@@ -847,6 +850,11 @@ io.on('connection', (socket) => {
     voice[r].delete(socket.id);
     socket.leave('v:' + r);
     for (const id of voice[r].keys()) io.to(id).emit('peer-left', socket.id);
+    const activity = acts[r];
+    if (voice[r].size && activity?.type === 'tictactoe' && (activity.players.x.id === socket.id || activity.players.o?.id === socket.id)) {
+      delete acts[r];
+      io.to('v:' + r).emit('activity', null);
+    }
     u.room = null; u.muted = false; u.listen = false; u.screenSharing = false; u.await = 0;
     if (!voice[r].size) { delete music[r]; delete vctx[r]; delete acts[r]; }
     io.emit('voice', voiceState());
@@ -1246,12 +1254,16 @@ io.on('connection', (socket) => {
     u.muted = !!m;
     io.emit('voice', voiceState());
   });
-  /* activities: one shared game per voice channel; the server keeps the answer and checks every guess */
+  /* Activities are shared per voice channel; game state and moves are validated on the server. */
   socket.on('activity:start', (type) => {
     const u = users.get(socket.id);
-    if (!u || !u.room || type !== 'wordle' || !cool(u, 'actstart', 1500)) return;
-    const word = WORDS.answers[Math.floor(Math.random() * WORDS.answers.length)];
-    acts[u.room] = { id: ++actSeq, type: 'wordle', by: u.name, word, status: 'playing', max: 6, guesses: [] };
+    if (!u || !u.room || !['wordle', 'tictactoe'].includes(type) || !cool(u, 'actstart', 1500)) return;
+    if (type === 'wordle') {
+      const word = WORDS.answers[Math.floor(Math.random() * WORDS.answers.length)];
+      acts[u.room] = { id: ++actSeq, type, by: u.name, word, status: 'playing', max: 6, guesses: [] };
+    } else {
+      acts[u.room] = { id: ++actSeq, type, by: u.name, status: 'playing', board: Array(9).fill(''), turn: 'x', players: { x: { id: u.id, name: u.name }, o: null }, winner: null, winning: [] };
+    }
     io.to('v:' + u.room).emit('activity', actView(u.room));
   });
   socket.on('activity:guess', (d, cb) => {
@@ -1267,6 +1279,28 @@ io.on('connection', (socket) => {
     const res = wordleScore(w, a.word);
     a.guesses.push({ word: w, res, by: u.name });
     if (res === 'ggggg') a.status = 'won'; else if (a.guesses.length >= a.max) a.status = 'lost';
+    io.to('v:' + u.room).emit('activity', actView(u.room));
+    reply({ ok: true });
+  });
+  socket.on('activity:move', (d, cb) => {
+    const u = users.get(socket.id), a = u && u.room && acts[u.room];
+    const reply = (r) => typeof cb === 'function' && cb(r);
+    if (!u || !u.room || !a || a.type !== 'tictactoe' || !d || d.id !== a.id) return reply({ ok: false, error: 'That game has ended.' });
+    if (a.status !== 'playing') return reply({ ok: false, error: 'The game is over.' });
+    if (!cool(u, 'actmove', 200)) return reply({ ok: false, error: 'Slow down a little.' });
+    if (!Number.isInteger(d.index) || d.index < 0 || d.index > 8 || a.board[d.index]) return reply({ ok: false, error: 'That square is not available.' });
+    let mark;
+    if (u.id === a.players.x.id) mark = 'x';
+    else if (a.players.o?.id === u.id) mark = 'o';
+    else if (!a.players.o && u.id !== a.players.x.id && a.turn === 'o') mark = 'o';
+    else return reply({ ok: false, error: a.turn === 'o' && !a.players.o ? 'Wait for X to move, then you can join as O.' : 'It is not your turn.' });
+    if (a.turn !== mark) return reply({ ok: false, error: 'It is not your turn.' });
+    if (mark === 'o' && !a.players.o) a.players.o = { id: u.id, name: u.name };
+    a.board[d.index] = mark;
+    a.winning = TTT_LINES.find(([x, y, z]) => a.board[x] && a.board[x] === a.board[y] && a.board[x] === a.board[z]) || [];
+    if (a.winning.length) { a.status = 'won'; a.winner = mark; }
+    else if (a.board.every(Boolean)) a.status = 'draw';
+    else a.turn = mark === 'x' ? 'o' : 'x';
     io.to('v:' + u.room).emit('activity', actView(u.room));
     reply({ ok: true });
   });
