@@ -89,8 +89,8 @@ When running on Render without `DATABASE_URL`, account registration is disabled 
 - **GIFs:** click **GIF** or type `/gif cats`. Needs `GIPHY_API_KEY` or `KLIPY_API_KEY` on the server (`GIF_RATING` optional, default `pg-13`).
 - **Reactions:** hover a message and click the smiley, then click a reaction chip to add or remove yours.
 - **Replies:** use a message's reply button to add a quoted preview to your next message. Click a quote to jump back to its original while it is in recent history.
-- **Pins:** use the pin button on a message, then type `/pins` to find pinned messages. Pins stay available even when they fall outside the newest 100 messages.
-- **Search:** type `/search <text>` to find text in that channel's recent messages and pinned messages. `/search` alone opens the search field.
+- **Pins:** use the pin button on a message, then click the pin icon at the top right of the chat (or type `/pins`) to find pinned messages. Pins stay available even when they fall outside the newest 100 messages.
+- **Search:** click the search icon at the top right of the chat, or type `/search <text>`, to find text in that channel's recent messages and pinned messages.
 - **Delete:** authors can delete their own messages; owners and admins can delete any.
 - **Soundboard:** in a voice channel, type `/sound airhorn`. Type `/sound` to see every sound. Sounds: airhorn, rimshot, trombone, tada, boing, ding, drumroll, womp.
 - **Profile picture:** type `/settings` in chat (or right-click your own name) and choose a picture under **Profile picture**. Your browser crops it to a square and shrinks it to 256 pixels, then it shows next to your name in chat, in the Online list and in voice channels. Use **Remove** to go back to your letter avatar. Guests keep their picture until they leave.
@@ -114,7 +114,7 @@ While you are in a voice channel, the voice controls are commands, so you can us
 - `/video` shows or hides the music video
 - `/activity` opens Activities, `/activity wordle` or `/activity tictactoe` starts a game and `/activity stop` ends it
 
-The voice panel under the channel list has four buttons: **Share screen**, **Activities**, **Reactions** (adds your reaction to the newest message in the channel) and **Leave voice**. **Video** and **View screen** appear there when a song plays or someone shares a screen.
+The voice panel under the channel list has five buttons: **Share screen**, **Activities**, **Soundboard**, **Full screen** (opens the voice room, press it again or Escape to return) and **Leave voice**. **Video** and **View screen** appear there when a song plays or someone shares a screen. Empty the chat bar to see the channel buttons at the top right: search and pinned messages.
 
 ## Jenny in voice calls
 

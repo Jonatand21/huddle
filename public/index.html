@@ -204,8 +204,9 @@ html[data-theme="light"] .badge{color:#fff}
 #gg img{width:100%;height:100%;object-fit:cover;display:block}
 #gcr{font-size:11px;color:var(--dim);text-align:right}
 #mpop small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
-#rxp{position:fixed;z-index:21;display:none;grid-template-columns:repeat(8,1fr);gap:2px;padding:6px;background:var(--bg1);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--shadow)}
-#rxp.on{display:grid}
+#rxp,#sbp{position:fixed;z-index:21;display:none;grid-template-columns:repeat(8,1fr);gap:2px;padding:6px;background:var(--bg1);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--shadow)}
+#rxp.on,#sbp.on{display:grid}
+#sbp{grid-template-columns:repeat(2,1fr);width:230px}#sbp button{padding:8px;border-radius:6px;text-align:left;font-size:13px;background:var(--bg2)}#sbp button:hover{background:var(--bg3)}
 #rxp button{font-size:20px;padding:4px;border-radius:6px}#rxp button:hover{background:var(--bg2)}
 #lb{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:rgba(4,9,14,.88);cursor:zoom-out;padding:16px}
 #lb.on{display:grid}#lb img{max-width:100%;max-height:100%;border-radius:8px}
@@ -316,7 +317,7 @@ html[data-theme="light"] body{background:radial-gradient(900px 520px at 8% -12%,
 #ctx{border-radius:14px;padding:7px;border-color:var(--line2)}
 #ctx .ctxh{padding:7px 10px 9px}
 #ctx button{border-radius:8px;padding:8px 10px}
-#rxp button{border-radius:8px}
+#rxp button,#sbp button{border-radius:8px}
 .modal{background:rgba(4,9,14,.74);backdrop-filter:blur(3px)}
 .modal form{border-radius:18px;border-color:var(--line2);padding:26px}
 #toast{border-radius:999px;background:color-mix(in srgb,var(--bg3) 94%,transparent);padding:8px 16px}
@@ -327,6 +328,8 @@ html[data-theme="light"] body{background:radial-gradient(900px 520px at 8% -12%,
 @media(max-width:760px){#backup-link{bottom:calc(104px + env(safe-area-inset-bottom))}}
 /* ---------- small screens: the channel list and the people list slide in ---------- */
 #main header .only-sm{display:none}
+#main header .top-actions{display:flex;align-items:center;gap:4px}
+#main header .top-actions button{width:36px;height:36px}
 #scrim{position:fixed;inset:0;z-index:11;background:rgba(4,9,14,.55)}
 #scrim[hidden]{display:none}
 #main header{gap:8px}
@@ -521,11 +524,11 @@ body.call-open #ytbox{z-index:60}
 <aside id="side">
   <header><span>Huddle</span><span class="head-actions"><button class="theme-switch" id="theme" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="listbox" aria-expanded="false"><span class="tsw" id="tsw" aria-hidden="true"></span><span class="chev" aria-hidden="true"></span></button></span><div id="themepop" role="listbox" aria-label="Theme"></div></header>
   <div id="chans"></div>
-  <div id="vp"><b id="vr"></b><div><span>Voice connected</span></div><div id="vpbtns"><button class="pill ic" id="screen-share" type="button" title="Share your screen" aria-label="Share your screen" aria-pressed="false"></button><button class="pill ic" id="actbtn" type="button" title="Activities" aria-label="Activities" aria-haspopup="dialog"></button><button class="pill ic" id="reactbtn" type="button" title="React to the newest message" aria-label="React to the newest message"></button><button class="pill bad" id="leave">Leave</button></div><div id="vpextra"><button class="pill" id="ytbtn" title="Show or hide the video" aria-label="Show or hide the video" aria-pressed="false" hidden>Video</button><button class="pill" id="share-status" type="button" hidden>View shared screen</button></div></div>
+  <div id="vp"><b id="vr"></b><div><span>Voice connected</span></div><div id="vpbtns"><button class="pill ic" id="screen-share" type="button" title="Share your screen" aria-label="Share your screen" aria-pressed="false"></button><button class="pill ic" id="actbtn" type="button" title="Activities" aria-label="Activities" aria-haspopup="dialog"></button><button class="pill ic" id="sbbtn" type="button" title="Soundboard" aria-label="Soundboard"></button><button class="pill ic" id="expand-call" type="button" title="Full screen" aria-label="Full screen" aria-expanded="false"></button><button class="pill bad" id="leave">Leave</button></div><div id="vpextra"><button class="pill" id="ytbtn" title="Show or hide the video" aria-label="Show or hide the video" aria-pressed="false" hidden>Video</button><button class="pill" id="share-status" type="button" hidden>View shared screen</button></div></div>
   <div id="me"><span class="av" id="meav"></span><span id="mename"></span><span class="role" id="merole" hidden></span><button class="mu" id="mutebtn" type="button" title="Mute microphone" aria-label="Mute microphone" aria-pressed="false"></button><button class="mu" id="deafenbtn" type="button" title="Deafen" aria-label="Deafen" aria-pressed="false"></button><button class="mu" id="settingsbtn" type="button" title="Settings" aria-label="Settings"></button></div>
 </aside>
 <main id="main">
-  <header class="top"><button type="button" class="pill ic only-sm" id="menu" aria-label="Show channels" aria-expanded="false"></button><span id="title"></span><button type="button" class="pill ic only-sm" id="who" aria-label="Show people" aria-expanded="false"></button></header>
+  <header class="top"><button type="button" class="pill ic only-sm" id="menu" aria-label="Show channels" aria-expanded="false"></button><span id="title"></span><span class="top-actions"><button type="button" class="pill ic" id="search-toggle" aria-label="Search messages" title="Search messages"></button><button type="button" class="pill ic" id="pins-toggle" aria-label="View pinned messages" title="View pinned messages"></button></span><button type="button" class="pill ic only-sm" id="who" aria-label="Show people" aria-expanded="false"></button></header>
   <section id="searchbar" hidden aria-label="Search messages"><div class="search-row"><input id="search-input" type="search" maxlength="100" placeholder="Search this channel" aria-label="Search current channel messages" autocomplete="off"><button type="button" class="pill ic" id="search-close" aria-label="Close search"></button></div><div id="search-results" role="list"></div></section>
   <section id="pinpanel" hidden aria-label="Pinned messages"><div class="panel-head"><span>Pinned messages</span><button type="button" class="pill ic" id="pins-close" aria-label="Close pinned messages"></button></div><div id="pin-list" role="list"></div></section>
   <section id="share-dock" hidden aria-label="Shared screens and video"><div class="yt-slot" id="yt-slot-dock" hidden></div></section>
@@ -577,7 +580,7 @@ body.call-open #ytbox{z-index:60}
 <div id="scrim" hidden></div>
 <div id="ctx" role="menu"></div>
 <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
-<div id="lb" role="dialog" aria-label="Picture"><img alt=""></div><div id="toast" role="status"></div>
+<div id="sbp"></div><div id="lb" role="dialog" aria-label="Picture"><img alt=""></div><div id="toast" role="status"></div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
@@ -1178,6 +1181,14 @@ function togglePins() {
 $('#search-close').onclick = () => { $('#searchbar').hidden = true; searchRequest++; };
 $('#search-input').addEventListener('input', searchMessages);
 $('#pins-close').onclick = () => { $('#pinpanel').hidden = true; };
+$('#search-toggle').innerHTML = ico('<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>');
+$('#pins-toggle').innerHTML = PIN_ICON;
+$('#search-toggle').onclick = () => {
+  const open = $('#searchbar').hidden;
+  $('#pinpanel').hidden = true; $('#searchbar').hidden = !open;
+  if (open) { $('#search-input').focus(); searchMessages(); } else searchRequest++;
+};
+$('#pins-toggle').onclick = togglePins;
 function addMsg(m) {
   const box = $('#msgs'); box.querySelector('.empty')?.remove();
   const cont = last && last.id === m.id && m.ts - last.ts < 300000;
@@ -1588,6 +1599,7 @@ function openCallRoom() {
   $('#call-overlay').hidden = false;
   document.body.classList.add('call-open');
   renderDock();
+  $('#expand-call').setAttribute('aria-expanded', 'true');
   $('#call-close').focus();
 }
 function closeCallRoom(restoreFocus) {
@@ -1596,6 +1608,7 @@ function closeCallRoom(restoreFocus) {
   overlay.hidden = true;
   document.body.classList.remove('call-open');
   renderDock();
+  $('#expand-call').setAttribute('aria-expanded', 'false');
   if (restoreFocus !== false && room) $('#in').focus();
 }
 $('#call-close').innerHTML = CLOSE_ICON;
@@ -1648,6 +1661,11 @@ const GEAR_ICON = ico('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/>
 const GAME_ICON = ico('<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M15.5 11h.01M18 13.5h.01"/>');
 const DEAFEN_ICON = ico('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="14" width="5" height="7" rx="2.5"/><rect x="17" y="14" width="5" height="7" rx="2.5"/>');
 const DEAFEN_OFF = ico('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="14" width="5" height="7" rx="2.5"/><rect x="17" y="14" width="5" height="7" rx="2.5"/><path d="M3 3l18 18"/>');
+const EXPAND_ICON = ico('<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/>');
+const SOUND_ICON = ico('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>');
+$('#expand-call').innerHTML = EXPAND_ICON;
+$('#sbbtn').innerHTML = SOUND_ICON;
+$('#expand-call').onclick = () => { if ($('#call-overlay').hidden) openCallRoom(); else closeCallRoom(); };
 $('#screen-share').innerHTML = SHARE_ICON;
 $('#actbtn').innerHTML = GAME_ICON;
 $('#settingsbtn').innerHTML = GEAR_ICON;
@@ -2210,7 +2228,7 @@ function addText(p, s) { // plain text with clickable http(s) links
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2500); }
 function openLight(src, alt) { const i = $('#lb img'); i.src = src; i.alt = alt || ''; $('#lb').classList.add('on'); }
 $('#lb').onclick = () => $('#lb').classList.remove('on');
-function closePops() { $('#lb').classList.remove('on'); $('#rxp')?.classList.remove('on'); $('#gifp').hidden = true; }
+function closePops() { $('#lb').classList.remove('on'); $('#rxp')?.classList.remove('on'); $("#sbp")?.classList.remove('on'); $('#gifp').hidden = true; }
 function attEl(a, box, stick) {
   // The small preview loads first; clicking it opens the full picture.
   const i = new Image(); i.className = 'att'; i.alt = a.alt || 'Picture'; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.src = a.thumb || a.url;
@@ -2236,13 +2254,6 @@ function openRx(mid, anchor) {
   rxp.style.left = Math.max(8, Math.min(r.right - rxp.offsetWidth, innerWidth - rxp.offsetWidth - 8)) + 'px';
   rxp.style.top = (r.bottom + rxp.offsetHeight + 10 > innerHeight ? r.top - rxp.offsetHeight - 6 : r.bottom + 6) + 'px';
 }
-// The Reactions button reacts to the newest message in the channel.
-$('#reactbtn').innerHTML = SMILE;
-$('#reactbtn').onclick = e => {
-  e.stopPropagation();
-  if (!last) return toast('There is no message to react to yet.');
-  openRx(last.mid, e.currentTarget);
-};
 function toolbar(m) {
   const t = Object.assign(document.createElement('div'), { className: 'tb' });
   t.append(iconBtn(REPLY_ICON, 'Reply', () => setReplyTarget(m)));
@@ -2373,8 +2384,15 @@ const FX = {
 };
 function playBoard(id) { if (!sound.on || !sound.vol || !FX[id]) return; const c = sfxCtx(); if (c && c.state === 'running') FX[id](c, c.currentTime + .02, sound.vol / 100); }
 socket.on('soundboard', s => { playBoard(s.id); toast(s.name + ' played ' + s.id); });
+const sbp = $('#sbp');
+SB.forEach(([id, e]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = e + ' ' + id; b.onclick = () => socket.emit('soundboard:play', id); sbp.append(b); });
+$('#sbbtn').onclick = e => {
+  e.stopPropagation(); sbp.classList.toggle('on'); const r = $('#vp').getBoundingClientRect();
+  sbp.style.left = r.left + 'px'; sbp.style.bottom = (innerHeight - r.top + 6) + 'px'; sbp.style.top = 'auto';
+};
 document.addEventListener('click', e => {
   if (!e.target.closest('#rxp')) rxp.classList.remove('on');
+  if (!e.target.closest('#sbp')) sbp.classList.remove('on');
   if (!e.target.closest('#gifp,#gifbtn')) $('#gifp').hidden = true;
 });
 /* slash commands the browser handles itself (the rest go to the server) */
