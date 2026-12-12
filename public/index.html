@@ -451,6 +451,17 @@ body.call-open #ytbox{z-index:60}
 .share-card video{flex:1;min-height:0;height:100%;max-height:none;aspect-ratio:auto}
 #call-shares .yt-slot{min-height:0;max-width:none}
 #call-shares .yt-slot::after{display:none}
+/* "is sharing their screen" indicator */
+.sharing{display:inline-flex;align-items:center;gap:4px;flex:none;color:var(--bad);font-size:10px;font-weight:800;letter-spacing:.06em}
+.sharing svg{width:15px;height:15px}
+.sharing.live{padding:1px 6px 1px 4px;border-radius:999px;background:color-mix(in srgb,var(--bad) 18%,transparent)}
+.sharing.live::after{content:'LIVE'}
+.ch .sharing{margin-left:auto}
+#share-status:not([hidden]){background:var(--bad);border-color:var(--bad);color:#fff;animation:sharepulse 2s ease-in-out infinite}
+@keyframes sharepulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 28%,transparent)}}
+@media(prefers-reduced-motion:reduce){#share-status:not([hidden]){animation:none}}
+.share-card.self{align-self:start}
+.share-card .self-note{display:grid;place-items:center;flex:1;min-height:80px;margin:0;color:var(--dim);text-align:center}
 </style>
 </head>
 <body>
@@ -635,6 +646,14 @@ function micOffIcon(who) {
   s.title = who + ' is muted'; s.setAttribute('role', 'img'); s.setAttribute('aria-label', who + ' is muted');
   return s;
 }
+// A screen icon (with a LIVE tag when `live`) shown next to someone who is sharing their screen.
+function sharingIcon(who, live) {
+  const s = document.createElement('span');
+  s.className = 'sharing' + (live ? ' live' : ''); s.innerHTML = SHARE_ICON;
+  s.title = who + ' is sharing their screen'; s.setAttribute('role', 'img'); s.setAttribute('aria-label', who + ' is sharing their screen');
+  return s;
+}
+const isSharing = id => Object.values(voiceSt).some(ms => ms.some(m => m.id === id && m.screenSharing));
 function renderMeStatus() {
   const r = $('#merole'), b = roleBadge(myRole);
   r.hidden = !b; if (b) { r.className = b.className; r.textContent = b.textContent; }
@@ -940,6 +959,7 @@ function renderChans() {
   g('Voice channels');
   Object.entries(voiceSt).forEach(([r, members]) => {
     chBtn(SPK_CH, r, r === room, () => joinVoice(r));
+    if (members.some(m => m.screenSharing)) document.querySelector('#chans .ch:last-child').append(sharingIcon('Someone in ' + r, false));
     members.forEach(m => {
       const d = document.createElement('div'); d.className = 'vm'; d.dataset.uid = m.id; d.dataset.who = m.id; d.dataset.wname = m.name;
       bindUserContextMenu(d, m.id, m.name);
@@ -947,6 +967,7 @@ function renderChans() {
       const badge = m.bot ? roleBadge('bot') : roleBadge(m.role);
       if (badge) d.append(badge);
       if (m.muted) d.append(micOffIcon(m.name));
+      if (m.screenSharing) d.append(sharingIcon(m.name, true));
       if (m.listen) d.append(Object.assign(document.createElement('span'), { className: 'lst', innerHTML: ico('<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/>', 15), title: 'Jenny can hear ' + m.name }));
       if (m.id !== me && !m.bot && r === room) {
         const off = localMuted.has(m.id);
@@ -961,7 +982,13 @@ function renderChans() {
     });
   });
 }
-socket.on('voice', s => { trackVoice(s); voiceSt = s; renderChans(); renderOnline(); renderShareStatus(); if (!$('#call-overlay').hidden) renderCallRoom(); });
+let sharersSeen = null;
+function announceSharers(s) { // tell you when someone in your voice channel starts sharing
+  const now = new Map((room && s[room] || []).filter(m => m.screenSharing).map(m => [m.id, m.name]));
+  if (sharersSeen) now.forEach((name, id) => { if (id !== me && !sharersSeen.has(id)) toast(name + ' started sharing their screen'); });
+  sharersSeen = room ? now : null;
+}
+socket.on('voice', s => { announceSharers(s); trackVoice(s); voiceSt = s; renderChans(); renderOnline(); renderShareStatus(); if (!$('#call-overlay').hidden) renderCallRoom(); });
 socket.on('online', l => { trackOnline(l); onlineList = l; hydrateUsers(l); renderChans(); renderOnline(); });
 
 /* ---------- read aloud (the browser's built-in speech; no server, no API key) ---------- */
@@ -1386,7 +1413,8 @@ function renderShareStatus() {
   const shared = room ? (voiceSt[room] || []).filter(person => person.screenSharing) : [];
   const button = $('#share-status');
   button.hidden = !shared.length;
-  button.textContent = shared.length > 1 ? 'View screens' : 'View screen';
+  const others = shared.filter(person => person.id !== me);
+  button.textContent = shared.length > 1 ? 'View screens' : (others.length ? 'Watch ' + others[0].name : 'View screen');
   button.setAttribute('aria-label', shared.length > 1 ? 'View shared screens' : 'View shared screen');
   renderDock();
 }
@@ -1431,10 +1459,13 @@ function renderScreenShares() {
   shared.forEach(person => {
     const card = document.createElement('article'); card.className = 'share-card';
     const header = document.createElement('header');
-    header.append(Object.assign(document.createElement('span'), { textContent: person.id === me ? 'Your screen' : person.name + "'s screen" }));
+    header.append(Object.assign(document.createElement('span'), { textContent: person.id === me ? 'You are sharing your screen' : person.name + "'s screen" }));
     card.append(header);
-    const stream = person.id === me ? screenStream : remoteVideos[person.id];
-    if (stream) {
+    const stream = person.id === me ? null : remoteVideos[person.id]; // your own screen is not shown back to you (it would mirror itself)
+    if (person.id === me) {
+      card.classList.add('self');
+      card.append(Object.assign(document.createElement('p'), { className: 'self-note', textContent: 'Everyone in the call can see your screen.' }));
+    } else if (stream) {
       const video = Object.assign(document.createElement('video'), { autoplay: true, muted: true, playsInline: true, controls: true });
       video.srcObject = stream;
       card.append(video);
@@ -1510,6 +1541,7 @@ function renderCallRoom() {
     name.append(document.createTextNode(person.name));
     const badge = roleBadge(person.bot ? 'bot' : person.role);
     if (badge) name.append(badge);
+    if (person.screenSharing) name.append(sharingIcon(person.name, true));
     tile.append(name);
     const state = Object.assign(document.createElement('div'), { className: 'call-state' });
     if (isMuted) { state.append(micOffIcon(person.name), 'Microphone muted'); }
@@ -1569,7 +1601,7 @@ async function joinVoice(r) {
     return;
   }
   ac = ac || new AudioContext(); ac.resume();
-  room = r; muted = !!store.micMuted; vSeen = null; // start muted if you left the mic muted last time
+  room = r; muted = !!store.micMuted; vSeen = null; sharersSeen = null; // start muted if you left the mic muted last time
   socket.emit('voice:join', r, peers => peers.forEach(id => connect(id, true)));
   watch(local, me);
   if (muted) { local.getAudioTracks().forEach(t => t.enabled = false); socket.emit('voice:mute', true); }
@@ -1584,7 +1616,7 @@ function leaveVoice(silent) {
   clearInterval(timers[me]); speaking(me, false);
   local?.getTracks().forEach(t => t.stop()); local = null;
   socket.emit('voice:leave'); room = null; muted = false;
-  $('#vp').classList.remove('on'); renderMeStatus(); renderChans(); vSeen = null; renderDock();
+  $('#vp').classList.remove('on'); renderMeStatus(); renderChans(); vSeen = null; sharersSeen = null; renderDock();
   if (!silent) playSound('vleave');
 }
 $('#leave').onclick = () => leaveVoice();
@@ -1687,6 +1719,7 @@ function renderOnline() {
     d.append(avatar(u.name, false, u.hue, u.av), Object.assign(document.createElement('span'), { className: 'nm', textContent: u.name }));
     const badge = roleBadge(u.role); if (badge) d.append(badge);
     if (muteOf(u.id)) d.append(micOffIcon(u.name));
+    if (isSharing(u.id)) d.append(sharingIcon(u.name, true));
     if (isAdmin && u.id !== me && !u.admin) {
       d.append(
         iconBtn(KICK, 'Kick ' + u.name, () => confirm('Kick ' + u.name + '?') && socket.emit('kick', u.id)),
