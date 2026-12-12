@@ -21,7 +21,7 @@
 <meta name="twitter:image" content="https://huddle-b8bt.onrender.com/icon.png">
 <meta name="twitter:image:alt" content="Huddle icon">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>
 try {
   const t = localStorage.getItem('huddle-theme');
@@ -507,8 +507,190 @@ body.call-open #ytbox{z-index:60}
 .ttt-cell.win{background:color-mix(in srgb,var(--acc) 20%,var(--bg2));border-color:var(--acc)}
 @media(max-width:420px){.wr{grid-template-columns:repeat(5,40px)}.wc{height:40px}.wk{min-width:26px;padding:0 4px}.wr small{display:none}}
 </style>
+<script>
+/* Classic or Beta look: remembered per browser, ?ui=beta / ?ui=classic also works */
+(function () {
+  var v = 'classic';
+  try {
+    var q = new URLSearchParams(location.search).get('ui');
+    if (q === 'beta' || q === 'classic') localStorage.setItem('huddle-ui', q);
+    if (localStorage.getItem('huddle-ui') === 'beta') v = 'beta';
+  } catch (e) {}
+  document.documentElement.dataset.ui = v;
+})();
+</script>
+<style id="ui-css">
+/* ============ version switch: Classic | Beta (top-left corner) ============ */
+#ui-switch{position:fixed;top:0;left:0;z-index:45;display:flex;padding:1px;border:1px solid var(--line2);border-top:0;border-left:0;border-radius:0 0 11px 0;background:color-mix(in srgb,var(--bg3) 94%,transparent);box-shadow:0 6px 18px rgba(0,0,0,.28);font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+#ui-switch::before{content:'';position:absolute;top:1px;bottom:1px;left:1px;width:calc(50% - 1px);border-radius:6px;background:var(--grad);transition:transform .32s cubic-bezier(.3,1.25,.5,1)}
+#ui-switch button{position:relative;z-index:1;flex:1;min-width:58px;padding:2px 9px;line-height:13px;color:var(--dim);border-radius:6px;text-align:center;transition:color .2s}
+#ui-switch button:hover:not([aria-pressed="true"]){color:var(--tx)}
+#ui-switch button[aria-pressed="true"]{color:#04231b}
+#ui-switch button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+html[data-ui="beta"] #ui-switch::before{transform:translateX(100%)}
+@media(max-width:760px){#ui-switch button{min-width:50px;padding:1px 7px;font-size:9px;line-height:12px}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.5s}
+html:not([data-ui="beta"]) #side header{padding-top:7px}
+html:not([data-ui="beta"]) #main>header{padding-top:3px}
+@media(max-width:760px){html:not([data-ui="beta"]) #main>header{padding-top:12px}}
+@media(max-width:520px){html:not([data-ui="beta"]) #side header{padding-top:24px}}
+
+/* =====================================================================
+   HUDDLE BETA — a new look. Everything below only applies when
+   <html data-ui="beta">. It reuses the theme variables, so every theme works.
+   ===================================================================== */
+html[data-ui="beta"]{--glass:color-mix(in srgb,var(--bg1) 50%,transparent);--glass2:color-mix(in srgb,var(--bg2) 52%,transparent);--glass3:color-mix(in srgb,var(--bg1) 80%,transparent);--edge:color-mix(in srgb,var(--tx) 9%,transparent);--edge2:color-mix(in srgb,var(--tx) 16%,transparent);--lift:0 28px 70px -28px rgba(0,0,0,.7);--r2:20px;--r3:28px;--radius:12px;--radius-lg:18px}
+html[data-ui="beta"][data-theme="light"]{--glass:color-mix(in srgb,#fff 62%,transparent);--glass2:color-mix(in srgb,#fff 48%,transparent);--glass3:color-mix(in srgb,#fff 84%,transparent);--lift:0 28px 70px -30px rgba(16,43,64,.32)}
+
+/* stage: soft moving aurora behind floating glass panels */
+html[data-ui="beta"] body{font-family:'Plus Jakarta Sans','Bricolage Grotesque',system-ui,sans-serif;font-size:14.5px;letter-spacing:-.004em;background:var(--bg0);padding:14px;padding-top:58px;gap:14px;overflow:hidden}
+html[data-ui="beta"] body::before{content:'';position:fixed;inset:-25%;z-index:-1;pointer-events:none;will-change:transform;background:radial-gradient(36% 32% at 16% 20%,color-mix(in srgb,var(--acc) 50%,transparent),transparent 70%),radial-gradient(34% 30% at 84% 16%,color-mix(in srgb,var(--acc2) 46%,transparent),transparent 70%),radial-gradient(38% 34% at 62% 90%,color-mix(in srgb,color-mix(in srgb,var(--acc2) 55%,#a855f7) 44%,transparent),transparent 70%),radial-gradient(30% 26% at 6% 86%,color-mix(in srgb,var(--acc) 28%,transparent),transparent 70%);animation:huddle-aurora 28s ease-in-out infinite alternate}
+@keyframes huddle-aurora{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(3%,-2.5%,0) scale(1.08)}100%{transform:translate3d(-3%,3%,0) scale(1.03)}}
+
+html[data-ui="beta"] #side,html[data-ui="beta"] #main,html[data-ui="beta"] #users{background:var(--glass);border:1px solid var(--edge);border-radius:var(--r3);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--tx) 8%,transparent),var(--lift);-webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);overflow:hidden;min-height:0}
+@media(min-width:761px){
+  html[data-ui="beta"] #side{width:clamp(196px,19vw,272px)}
+  html[data-ui="beta"] #users{width:clamp(156px,15vw,236px)}
+}
+
+/* sidebar */
+html[data-ui="beta"] #side header{min-height:74px;padding:0 18px;border-bottom:0;font-size:20px;font-weight:800;letter-spacing:-.6px}
+html[data-ui="beta"] #side header>span:first-child{gap:11px}
+html[data-ui="beta"] #side header>span:first-child::before{width:36px;height:36px;border-radius:13px;font-size:19px;background:var(--grad);box-shadow:0 12px 28px -8px color-mix(in srgb,var(--acc) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.45)}
+html[data-ui="beta"] #side header>span:first-child::after{content:'BETA';font-size:9px;font-weight:800;letter-spacing:.14em;padding:3px 7px;border-radius:99px;color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);border:1px solid color-mix(in srgb,var(--acc) 38%,transparent)}
+html[data-ui="beta"] .theme-switch{border-radius:13px;background:var(--glass2);border-color:var(--edge);transition:background .2s,transform .2s}
+html[data-ui="beta"] .theme-switch:hover{background:color-mix(in srgb,var(--tx) 10%,transparent);transform:rotate(-8deg) scale(1.06)}
+html[data-ui="beta"] #chans{padding:0 12px 12px}
+html[data-ui="beta"] .grp{font-size:10.5px;letter-spacing:.15em;padding:18px 12px 8px;color:color-mix(in srgb,var(--dim) 88%,transparent)}
+html[data-ui="beta"] .ch{padding:10px 12px;border-radius:14px;gap:11px;font-weight:600;color:var(--dim);transition:background .2s,color .2s,transform .2s,box-shadow .2s}
+html[data-ui="beta"] .ch:hover{background:color-mix(in srgb,var(--tx) 6.5%,transparent);color:var(--tx);transform:translateX(3px)}
+html[data-ui="beta"] .ch.on{transform:none;font-weight:700;color:var(--tx);background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 28%,transparent),color-mix(in srgb,var(--acc2) 14%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 38%,transparent),0 12px 28px -14px color-mix(in srgb,var(--acc) 80%,transparent)}
+html[data-ui="beta"] .ch.on::before{display:none}
+html[data-ui="beta"] .ch .chi{opacity:.7}
+html[data-ui="beta"] .ch.on .chi{opacity:1;color:var(--acc)}
+html[data-ui="beta"] .badge{box-shadow:0 6px 14px -6px var(--bad)}
+html[data-ui="beta"] .vm{border-radius:12px;padding-left:30px}
+html[data-ui="beta"] #vp{margin:0 12px 8px;padding:14px;border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);border-radius:22px;background:linear-gradient(155deg,color-mix(in srgb,var(--acc) 16%,transparent),color-mix(in srgb,var(--acc2) 7%,transparent))}
+html[data-ui="beta"] #me{margin:0 12px 12px;padding:10px 12px;border:1px solid var(--edge);border-radius:20px;background:var(--glass2)}
+html[data-ui="beta"] #me .av{width:34px;height:34px}
+
+/* buttons, pills, inputs */
+html[data-ui="beta"] .pill{border-radius:12px;transition:background .2s,border-color .2s,transform .2s}
+html[data-ui="beta"] .pill:not(.bad):not(.off):not(.on){background:var(--glass2);border-color:var(--edge)}
+html[data-ui="beta"] .pill:not(.bad):not(.off):not(.on):hover{background:color-mix(in srgb,var(--tx) 11%,transparent);border-color:var(--edge2);transform:translateY(-1px)}
+html[data-ui="beta"] .mu{border-radius:10px}
+html[data-ui="beta"] .go{background:var(--grad);color:#04231b;border-radius:15px;padding:13px;font-weight:800;box-shadow:0 16px 32px -14px color-mix(in srgb,var(--acc) 85%,transparent),inset 0 1px 0 rgba(255,255,255,.4);transition:transform .18s,box-shadow .18s,filter .18s}
+html[data-ui="beta"] .go:hover{transform:translateY(-2px);filter:brightness(1.07);box-shadow:0 22px 40px -14px color-mix(in srgb,var(--acc) 90%,transparent),inset 0 1px 0 rgba(255,255,255,.45)}
+html[data-ui="beta"] input:not([type=range]):not([type=checkbox]){border-radius:15px;background:color-mix(in srgb,var(--bg0) 46%,transparent);border-color:var(--edge2)}
+html[data-ui="beta"] input:not([type=range]):not([type=checkbox]):focus{border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 18%,transparent)}
+html[data-ui="beta"] .tabs{padding:4px;border-radius:17px;background:var(--glass2);border-color:var(--edge)}
+html[data-ui="beta"] .tabs button{border-radius:13px;font-weight:600}
+html[data-ui="beta"] .tabs .on{background:var(--grad);color:#04231b;font-weight:800;box-shadow:0 8px 20px -10px color-mix(in srgb,var(--acc) 80%,transparent)}
+
+html[data-ui="beta"] select{color:var(--tx);border-radius:15px;background:color-mix(in srgb,var(--bg0) 46%,transparent);border-color:var(--edge2);color-scheme:dark}
+html[data-ui="beta"][data-theme="light"] select{color-scheme:light}
+html[data-ui="beta"] select option{background:var(--bg1);color:var(--tx)}
+html[data-ui="beta"] .modal form{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto}
+/* chat */
+html[data-ui="beta"] #main>header{min-height:70px;padding:0 24px;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--edge);font-size:18px;font-weight:800;letter-spacing:-.45px}
+html[data-ui="beta"] #main>header #title{font-size:18px}
+html[data-ui="beta"] #searchbar,html[data-ui="beta"] #pinpanel,html[data-ui="beta"] #share-dock{background:var(--glass2);border-bottom-color:var(--edge)}
+html[data-ui="beta"] #msgs{padding:20px 26px 10px}
+html[data-ui="beta"] .m{margin:8px -14px 0;padding:9px 14px;gap:14px;border-radius:20px;transition:background .18s;animation:huddle-pop .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes huddle-pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+html[data-ui="beta"] .m:hover{background:color-mix(in srgb,var(--tx) 5.5%,transparent)}
+html[data-ui="beta"] .m.cont{margin-top:0;padding-left:70px}
+html[data-ui="beta"] .m .av{width:42px;height:42px;font-size:16px}
+html[data-ui="beta"] .m .who{font-size:15px;font-weight:800;letter-spacing:-.2px}
+html[data-ui="beta"] .m time{font-size:11.5px;opacity:.8}
+html[data-ui="beta"] .m p{font-size:15px;line-height:1.58}
+html[data-ui="beta"] .m.bot{background:linear-gradient(135deg,color-mix(in srgb,var(--r-bot) 13%,transparent),transparent 72%)}
+html[data-ui="beta"] .m.mentioned{background:color-mix(in srgb,var(--warn) 10%,transparent)}
+html[data-ui="beta"] .mention{border-radius:8px;padding:1px 7px}
+html[data-ui="beta"] .att{border-radius:20px;border:1px solid var(--edge);box-shadow:0 18px 40px -20px rgba(0,0,0,.7)}
+html[data-ui="beta"] .rx{border-radius:99px;padding:2px 11px;background:var(--glass2);border-color:var(--edge)}
+html[data-ui="beta"] .rx.me{background:color-mix(in srgb,var(--acc) 20%,transparent)}
+html[data-ui="beta"] .tb{border-radius:15px;right:14px;top:-17px;background:var(--glass3);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-color:var(--edge2);box-shadow:var(--lift)}
+html[data-ui="beta"] .po{border-radius:14px}
+html[data-ui="beta"] .reply-quote{border-left-color:var(--acc)}
+
+/* composer */
+html[data-ui="beta"] #send{padding:0 22px 22px}
+html[data-ui="beta"] #send #in{padding:16px 22px;font-size:15px;border-radius:22px;background:var(--glass);border:1px solid var(--edge2);box-shadow:0 16px 36px -18px rgba(0,0,0,.7),inset 0 1px 0 color-mix(in srgb,var(--tx) 7%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+html[data-ui="beta"] #send #in:focus{border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 18%,transparent),0 18px 40px -18px color-mix(in srgb,var(--acc) 60%,transparent)}
+html[data-ui="beta"] .sbar{gap:10px}
+html[data-ui="beta"] .sbar .pill.ic{width:52px;height:52px;border-radius:20px}
+html[data-ui="beta"] #typing{padding:0 8px}
+
+/* people */
+html[data-ui="beta"] #users{padding:16px 10px}
+html[data-ui="beta"] #users .vm{border-radius:14px;padding:6px 10px}
+html[data-ui="beta"] .av{border-radius:32%}
+html[data-ui="beta"] .av.bot{border-radius:32%}
+
+/* login */
+html[data-ui="beta"] #login{background:color-mix(in srgb,var(--bg0) 30%,transparent);-webkit-backdrop-filter:blur(30px) saturate(140%);backdrop-filter:blur(30px) saturate(140%)}
+html[data-ui="beta"] #login form{width:min(436px,92vw);padding:38px;gap:16px;border:1px solid transparent;border-radius:34px;background:linear-gradient(color-mix(in srgb,var(--bg1) 90%,transparent),color-mix(in srgb,var(--bg1) 90%,transparent)) padding-box,linear-gradient(135deg,color-mix(in srgb,var(--acc) 75%,transparent),color-mix(in srgb,var(--tx) 10%,transparent) 45%,color-mix(in srgb,var(--acc2) 70%,transparent)) border-box;box-shadow:0 50px 110px -34px rgba(0,0,0,.75),0 0 90px -34px color-mix(in srgb,var(--acc) 65%,transparent)}
+html[data-ui="beta"] #login .mark{width:58px;height:58px;border-radius:21px;font-size:29px;box-shadow:0 18px 40px -10px color-mix(in srgb,var(--acc) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.45)}
+html[data-ui="beta"] #login h1{width:fit-content;font-size:50px;font-weight:800;letter-spacing:-2.4px;background:linear-gradient(120deg,var(--tx) 25%,var(--acc) 70%,var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-ui="beta"] #login input{padding:14px 16px}
+
+/* popovers, menus, dialogs: frosted glass */
+html[data-ui="beta"] #ctx,html[data-ui="beta"] #rxp,html[data-ui="beta"] #sbp,html[data-ui="beta"] #mpop,html[data-ui="beta"] #gifp,html[data-ui="beta"] #themepop,html[data-ui="beta"] #act,html[data-ui="beta"] #toast,html[data-ui="beta"] .modal form,html[data-ui="beta"] #pend,html[data-ui="beta"] #ytbox{background:var(--glass3);border:1px solid var(--edge2);-webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);box-shadow:var(--lift)}
+html[data-ui="beta"] #ctx,html[data-ui="beta"] #rxp,html[data-ui="beta"] #sbp,html[data-ui="beta"] #mpop,html[data-ui="beta"] #themepop{border-radius:20px}
+html[data-ui="beta"] .modal form,html[data-ui="beta"] #act,html[data-ui="beta"] #gifp,html[data-ui="beta"] #ytbox{border-radius:26px}
+html[data-ui="beta"] #pend{border-radius:18px}
+html[data-ui="beta"] #toast{border-radius:99px;padding:8px 18px}
+html[data-ui="beta"] #ctx button,html[data-ui="beta"] #themepop button,html[data-ui="beta"] #mpop button{border-radius:12px}
+html[data-ui="beta"] .modal{background:color-mix(in srgb,var(--bg0) 52%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+html[data-ui="beta"] .modal h2{font-size:24px;font-weight:800;letter-spacing:-.6px}
+html[data-ui="beta"] #lb{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html[data-ui="beta"] #lb img{border-radius:20px}
+
+/* voice room */
+html[data-ui="beta"] #call-overlay{background:color-mix(in srgb,var(--bg0) 58%,transparent);-webkit-backdrop-filter:blur(28px) saturate(140%);backdrop-filter:blur(28px) saturate(140%)}
+html[data-ui="beta"] .call-room{border-radius:34px;box-shadow:var(--lift)}
+html[data-ui="beta"] .call-tile{border-radius:28px}
+html[data-ui="beta"] .call-head h2{font-weight:800}
+html[data-ui="beta"] .call-controls .pill{border-radius:16px}
+html[data-ui="beta"] .share-card,html[data-ui="beta"] .dock-card{border-radius:20px}
+
+/* the two floating corner buttons match */
+html[data-ui="beta"] #backup-link,html[data-ui="beta"] #huss-btn{border-radius:99px}
+html[data-ui="beta"] #backup-link{padding:10px 18px 10px 13px}
+html[data-ui="beta"] #huss-btn{padding:10px 18px 10px 14px}
+
+/* beta: the version switch becomes a floating pill in the top strip */
+html[data-ui="beta"] #ui-switch{top:12px;left:16px;padding:3px;border:1px solid var(--edge2);border-radius:99px;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);box-shadow:0 12px 30px -14px rgba(0,0,0,.7);font-size:11px}
+html[data-ui="beta"] #ui-switch::before{top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:99px;box-shadow:0 8px 20px -8px color-mix(in srgb,var(--acc) 85%,transparent)}
+html[data-ui="beta"] #ui-switch button{padding:6px 15px;line-height:16px;border-radius:99px}
+
+/* phones: one floating card, drawers float too */
+@media(max-width:760px){
+  html[data-ui="beta"] body{padding:8px;padding-top:54px;gap:0}
+  html[data-ui="beta"] #main{border-radius:26px}
+  html[data-ui="beta"] #side,html[data-ui="beta"] #users{top:54px;bottom:8px}
+  html[data-ui="beta"] #side{left:8px;transform:translateX(-112%)}
+  html[data-ui="beta"] #users{right:8px;transform:translateX(112%)}
+  html[data-ui="beta"] #side.open,html[data-ui="beta"] #users.open{transform:none}
+  html[data-ui="beta"] #main>header{min-height:64px;padding:0 14px}
+  html[data-ui="beta"] #msgs{padding:14px 14px 8px}
+  html[data-ui="beta"] .m{margin-left:-8px;margin-right:-8px}
+  html[data-ui="beta"] #send{padding:0 12px 12px}
+  html[data-ui="beta"] #send #in{font-size:16px;padding:14px 18px}
+  html[data-ui="beta"] .sbar .pill.ic{width:46px;height:46px;border-radius:17px}
+  html[data-ui="beta"] #login form{padding:28px}
+  html[data-ui="beta"] #login h1{font-size:42px}
+  html[data-ui="beta"] #ui-switch{top:10px;left:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  html[data-ui="beta"] body::before,html[data-ui="beta"] .m{animation:none}
+  #ui-switch::before{transition:none}
+}
+</style>
 </head>
 <body>
+<div id="ui-switch" role="group" aria-label="Huddle version"><button type="button" data-ui="classic" aria-pressed="true" title="The current Huddle">Classic</button><button type="button" data-ui="beta" aria-pressed="false" title="Try the new Huddle design">Beta</button></div>
 <div id="block"><div><h2 id="bt"></h2><p id="bm"></p><button class="go" id="rj" style="margin-top:16px;padding:11px 22px">Rejoin</button></div></div>
 <aside id="ytbox" aria-label="YouTube player"><div class="yth" id="ytt" aria-live="polite"></div><div class="ytv"><div id="yt"></div></div></aside>
 <button id="huss-btn" type="button">
@@ -2680,6 +2862,25 @@ socket.on('disconnect', () => { if (room) leaveVoice(); });
   }
 
   btn.addEventListener('click', play);
+})();
+</script>
+<script>
+/* Classic | Beta switch */
+(function () {
+  var KEY = 'huddle-ui', root = document.documentElement, sw = document.getElementById('ui-switch');
+  if (!sw) return;
+  var btns = sw.querySelectorAll('button');
+  function cur() { return root.dataset.ui === 'beta' ? 'beta' : 'classic'; }
+  function sync() { btns.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.ui === cur() ? 'true' : 'false'); }); }
+  function set(v) {
+    if (v === cur()) return;
+    try { localStorage.setItem(KEY, v); } catch (e) {}
+    var run = function () { root.dataset.ui = v; sync(); };
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (document.startViewTransition && !reduce) document.startViewTransition(run); else run();
+  }
+  btns.forEach(function (b) { b.addEventListener('click', function () { set(b.dataset.ui); }); });
+  sync();
 })();
 </script>
 </body>
